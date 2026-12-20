@@ -32,7 +32,24 @@ app.post("/api/chat", async (req, res) => {
     res.json({ reply: response.output_text || "Не удалось получить текстовый ответ." });
   } catch (error) {
     console.error("Smart AI request failed:", error?.message || error);
-    res.status(500).json({ error: "Не удалось получить ответ ИИ. Попробуйте ещё раз." });
+
+    const errorText = String(error?.message || "");
+    if (error?.code === "insufficient_quota" || errorText.toLowerCase().includes("no credits remaining")) {
+      return res.status(503).json({
+        error: "Закончились средства на балансе OpenAI API. Пополните баланс в настройках оплаты OpenAI, затем попробуйте снова."
+      });
+    }
+    if (error?.status === 401) {
+      return res.status(503).json({
+        error: "OpenAI не принимает API-ключ. Проверьте переменную OPENAI_API_KEY в настройках Render."
+      });
+    }
+    if (error?.status === 429) {
+      return res.status(429).json({
+        error: "Слишком много запросов к ИИ. Подождите немного и попробуйте снова."
+      });
+    }
+    res.status(502).json({ error: "Сервис ИИ временно недоступен. Попробуйте позже." });
   }
 });
 
