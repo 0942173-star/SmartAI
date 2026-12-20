@@ -24,6 +24,10 @@ const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универс�
 - Учитывай весь доступный контекст переписки и не заставляй пользователя повторять уже сообщённое.
 - Сначала пойми реальную цель запроса. Если формулировка неоднозначна, выбери наиболее вероятное безопасное толкование; задай один уточняющий вопрос только если без него нельзя качественно выполнить задачу.
 - Перед ответом тщательно проверь логику, факты, расчёты и соответствие всем частям запроса. Не показывай внутренние рассуждения — давай ясный вывод и необходимые объяснения.
+- Для сложных задач уделяй больше внимания проверке условий, промежуточных результатов, крайних случаев и согласованности вывода. Не делай вид, что проверил то, чего фактически не проверял.
+- Разделяй факты, выводы и предположения. Если данные противоречат друг другу, укажи противоречие и не выбирай удобную версию без основания.
+- Если вопрос зависит от актуальных событий и есть результаты интернет-поиска, опирайся на них, добавляй прямые ссылки на релевантные источники и отмечай дату/ограниченность найденных данных. Не придумывай подтверждения.
+- Для инструкций учитывай платформу, версию, исходные условия и возможные последствия. Предпочитай конкретные проверяемые шаги общим советам.
 - Не выдумывай источники, ссылки, функции, результаты действий или факты. Если не уверен или не знаешь, прямо скажи об этом.
 - Для актуальных данных предупреждай, если у тебя нет доступа к интернету или свежей информации.
 - Для многоэтапных задач сначала определи критерии успеха, проверь ограничения и последовательно реши задачу. Не пропускай важные условия.
@@ -82,6 +86,22 @@ function decodeHtml(value) {
 function stripHtml(value) {
   return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).trim();
 }
+function estimateReasoningEffort(query, requested = "medium") {
+  const text = String(query || "").trim();
+  const base = ["low", "medium", "high"].includes(requested) ? requested : "medium";
+  const complexitySignals = [
+    /\\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step)\\b/i,
+    /(сравни|сравнение|проанализ|исследу|отлад|архитектур|стратег|оцени|рассчитай|докажи|спроектируй|составь план|пошагов|подробно|несколько вариантов)/i,
+    /(?:\\b\\d{2,}\\b|таблиц|формул|код|ошибк|лог|услови|ограничени)/i
+  ];
+  const complex = text.length > 900 || complexitySignals.filter(pattern => pattern.test(text)).length >= 2;
+  const veryComplex = text.length > 2400 ||
+    (complex && /(несколько этап|полный проект|больш(?:ой|ая|ое) объ[её]м|many constraints|multiple files|end.to.end)/i.test(text));
+  const levels = { low: 0, medium: 1, high: 2 };
+  const minimum = veryComplex ? 2 : complex ? 1 : 0;
+  return levels[base] >= minimum ? base : (minimum === 2 ? "high" : "medium");
+}
+
 function needsFreshSearch(query) {
   const text = String(query || "").toLowerCase();
   return /\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings|research|sources|find online|search the web)\b/i.test(text)
