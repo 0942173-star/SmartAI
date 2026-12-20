@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis portable"
+    "build:win": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
     "electron": "34.2.0",
@@ -24,7 +24,10 @@
       "package.json"
     ],
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "nsis": {
       "oneClick": false,
