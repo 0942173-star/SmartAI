@@ -84,16 +84,16 @@ function stripHtml(value) {
 }
 function needsFreshSearch(query) {
   const text = String(query || "").toLowerCase();
-  return /\\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings)\\b/i.test(text)
-    || /\\b(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|счёт матча|на этой неделе|в этом месяце|в этом году)\\b/i.test(text);
+  return /\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings)\b/i.test(text)
+    || /(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|счёт матча|на этой неделе|в этом месяце|в этом году)/i.test(text);
 }
 function estimateReasoningEffort(query, requested) {
   if (requested === "low" || requested === "high") return requested;
   const text = String(query || "");
   const complexSignals = /объясни подробно|разбери|проанализируй|сравни|пошагово|план|архитектур|отлад|исправи|напиши код|разработ|документ|исследован|почему|докажи|рассчитай|несколько условий|оптимизир|evaluate|debug|architecture|implement|compare|analy[sz]e|step by step|reasoning/i.test(text);
   const longRequest = text.length > 500;
-  const multiPart = (text.match(/\\n|;|\\?/g) || []).length >= 3;
-  const simple = /^(\\s*)(сколько будет|\\d+[.,]?\\d*\\s*([+*/÷x-])\\s*\\d+[.,]?\\d*|переведи|как переводится|что значит)\\b?/i.test(text.trim());
+  const multiPart = (text.match(/[\n;?]/g) || []).length >= 3;
+  const simple = /^(?:сколько будет\s*)?(?:\d+[.,]?\d*\s*[+*/÷x-]\s*\d+[.,]?\d*|переведи|как переводится|что значит)(?:\s|$)/i.test(text.trim());
   if (complexSignals || longRequest || multiPart) return "high";
   if (simple || text.length < 80) return "low";
   return "medium";
