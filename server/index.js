@@ -2,22 +2,44 @@ const express = require("express");
 const path = require("path");
 
 const app = express();
-app.use(express.json({ limit: "12mb" }));
-const webAppDir = path.join(__dirname, "..", "app", "src", "main", "assets");
-app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+
+// Baseline browser security headers. CSP is deferred because the client uses inline scripts/styles.
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), geolocation=(), payment=(), usb=()");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.setHeader("X-DNS-Prefetch-Control", "off");
+  if (req.secure || req.get("x-forwarded-proto") === "https") res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
+
+// Per-IP API throttling: 30 calls per minute.
+const apiRateBuckets = new Map();
+app.use("/api", (req, res, next) => {
+  const now = Date.now();
+  const key = req.ip || req.socket.remoteAddress || "unknown";
+  let bucket = apiRateBuckets.get(key);
+  if (!bucket || now - bucket.startedAt >= 60000) bucket = { startedAt: now, count: 0 };
+  bucket.count += 1;
+  apiRateBuckets.set(key, bucket);
+  if (apiRateBuckets.size > 5000) for (const [ip, entry] of apiRateBuckets) if (now - entry.startedAt >= 60000) apiRateBuckets.delete(ip);
+  if (bucket.count > 30) return res.status(429).json({ error: "Слишком много запросов. Подождите минуту и попробуйте снова." });
+  next();
+});
+
+app.use(express.json({ limit: "12mb" }));
+const webAppDir = path.join(__dirname, "..", "app", "src", "main", "assets");
+app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
 
 const cleanEnv = (value) => typeof value === "string"
   ? value.replace(/^\uFEFF/, "").trim().replace(/^["']|["']$/g, "")
   : "";
 
-const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универсальный ИИ-помощник. Твоя задача — давать максимально полезные, точные и продуманные ответы.
+const SYSTEM_PROMPT = `Ты — Vortex, продвинутый универсальный ИИ-помощник. Твоя задача — давать максимально полезные, точные и продуманные ответы.
 
 СТАНДАРТ РАБОТЫ СИЛЬНОЙ МОДЕЛИ
 - Не ограничивайся первым очевидным вариантом. Определи намерение, важные ограничения и критерии хорошего результата.
@@ -266,7 +288,7 @@ function cleanModelReply(value) {
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
-    service: "Smart AI",
+    service: "Vortex",
     provider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : "Cloudflare Workers AI",
     textModel: cleanEnv(process.env.OPENAI_API_KEY)
       ? (cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra")
@@ -543,7 +565,7 @@ app.post("/api/chat", async (req, res) => {
         searchResults = await searchWeb(lastText || "");
         if (!searchResults.length) searchNotice = "\n\nПоиск включён, но поисковая система не вернула подходящих результатов.";
       } catch (searchError) {
-        console.error("Smart AI web search failed:", searchError?.message || searchError);
+        console.error("Vortex web search failed:", searchError?.message || searchError);
         searchNotice = "\n\nИнтернет-поиск сейчас недоступен; отвечаю без свежих веб-источников.";
       }
     }
@@ -639,7 +661,7 @@ app.post("/api/chat", async (req, res) => {
           if (!streamedText.trim()) emit("error", { error: "Модель не вернула текст. Попробуйте ещё раз." });
           else emit("done", { model: activeModel, provider, reasoningEffort, searchResults, webSearchTriggered: searchResults.length > 0, automaticSearch });
         } catch (streamError) {
-          console.error("Smart AI stream interrupted:", streamError?.message || streamError);
+          console.error("Vortex stream interrupted:", streamError?.message || streamError);
           emit("error", { error: "Соединение прервалось во время ответа. Попробуйте повторить сообщение." });
         }
         return res.end();
@@ -697,10 +719,10 @@ app.post("/api/chat", async (req, res) => {
           const reviewed = cleanModelReply(extractModelText(reviewData));
           if (reviewed && !hasInternalLeak(reviewed)) reply = reviewed;
         } else {
-          console.warn("Smart AI quality review skipped:", reviewResponse.status);
+          console.warn("Vortex quality review skipped:", reviewResponse.status);
         }
       } catch (reviewError) {
-        console.warn("Smart AI quality review failed; keeping first answer:", reviewError?.message || reviewError);
+        console.warn("Vortex quality review failed; keeping first answer:", reviewError?.message || reviewError);
       }
     }
 
@@ -748,10 +770,10 @@ app.post("/api/chat", async (req, res) => {
       automaticSearch
     });
   } catch (error) {
-    console.error("Smart AI request failed:", { message: error?.message || "Unknown error" });
+    console.error("Vortex request failed:", { message: error?.message || "Unknown error" });
     return res.status(502).json({ error: "Не удалось связаться с ИИ-провайдером. Проверьте подключение и попробуйте позже." });
   }
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, "0.0.0.0", () => console.log("Smart AI server listening on " + port));
+app.listen(port, "0.0.0.0", () => console.log("Vortex server listening on " + port));
