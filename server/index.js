@@ -251,8 +251,10 @@ app.get("/health", (_req, res) => {
   res.json({
     ok: true,
     service: "Smart AI",
-    provider: "Cloudflare Workers AI",
-    textModel: cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL,
+    provider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : "Cloudflare Workers AI",
+    textModel: cleanEnv(process.env.OPENAI_API_KEY)
+      ? (cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra")
+      : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL),
     visionModel: VISION_MODEL,
     configured: Boolean(cleanEnv(process.env.OPENAI_API_KEY) || (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))),
     primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : "Cloudflare",
