@@ -890,4 +890,21 @@ async function send(){
  finally{sendButton.disabled=false;attachButton.disabled=false;input.focus();scrollChat()}
 }
 sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&settings.enterToSend!==false){e.preventDefault();send()}});
-</script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}))}</script></body></html>
+</script><script>
+(()=> {
+ if(!("serviceWorker" in navigator)) return;
+ let refreshing=false,registration=null;
+ const style=document.createElement("style");
+ style.textContent=".vortex-update-notice{position:fixed;z-index:99999;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 28px));display:none;align-items:center;gap:12px;padding:13px 14px;background:#20212b;color:#fff;border:1px solid #55516d;border-radius:15px;box-shadow:0 12px 38px #0009;font:14px system-ui,sans-serif}.vortex-update-notice.show{display:flex}.vortex-update-notice span{flex:1;line-height:1.35}.vortex-update-notice button{border:0;border-radius:10px;padding:10px 13px;background:#7762ed;color:white;font-weight:700;white-space:nowrap}";
+ document.head.appendChild(style);
+ const notice=document.createElement("div");notice.className="vortex-update-notice";notice.setAttribute("role","status");
+ const label=document.createElement("span");label.textContent="Доступна новая версия Vortex.";
+ const button=document.createElement("button");button.type="button";button.textContent="Обновить";
+ notice.append(label,button);document.body.appendChild(notice);
+ const show=()=>notice.classList.add("show"),hide=()=>notice.classList.remove("show");
+ const watch=reg=>{registration=reg;if(reg.waiting&&navigator.serviceWorker.controller)show();reg.addEventListener("updatefound",()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller)show();});});};
+ button.addEventListener("click",()=>{if(!registration||!registration.waiting){hide();registration&&registration.update().catch(()=>{});return;}button.disabled=true;button.textContent="Обновляем…";registration.waiting.postMessage({type:"VORTEX_SKIP_WAITING"});});
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(refreshing)return;refreshing=true;window.location.reload();});
+ window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("/service-worker.js",{updateViaCache:"none"});watch(reg);await reg.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&registration)registration.update().catch(()=>{});});window.setInterval(()=>{if(registration)registration.update().catch(()=>{});},60*60*1000);}catch(error){console.warn("Vortex PWA update check failed:",error);}});
+})();
+</script></body></html>
