@@ -134,7 +134,7 @@ async function downloadActionsUpdate() {
       throw new Error("Скачанный файл повреждён или не является Windows EXE.");
     }
     const peOffset = bytes.readUInt32LE(0x3c);
-    if (peOffset < 64 || peOffset + 4 > bytes.length || bytes.subarray(peOffset, peOffset + 4).toString("ascii") !== "PE\\0\\0") {
+    if (peOffset < 64 || peOffset + 4 > bytes.length || bytes.subarray(peOffset, peOffset + 4).toString("ascii") !== "PE\0\0") {
       throw new Error("Установщик не прошёл проверку структуры Windows EXE.");
     }
     if (availableArtifact.digest && /^sha256:[a-f0-9]{64}$/i.test(availableArtifact.digest)) {
