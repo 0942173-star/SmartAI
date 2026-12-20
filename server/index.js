@@ -33,7 +33,7 @@ app.use("/api", (req, res, next) => {
 
 app.use(express.json({ limit: "12mb" }));
 const webAppDir = path.join(__dirname, "..", "app", "src", "main", "assets");
-app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
+app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
 
 const cleanEnv = (value) => typeof value === "string"
   ? value.replace(/^\uFEFF/, "").trim().replace(/^["']|["']$/g, "")
