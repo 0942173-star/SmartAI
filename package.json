@@ -1,6 +1,6 @@
 {
   "name": "smart-ai-desktop",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "Smart AI desktop app for Windows",
   "main": "desktop/main.js",
   "private": true,
