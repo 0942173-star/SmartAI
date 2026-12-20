@@ -15,7 +15,7 @@ const API = "https://api.github.com";
 const API_HEADERS = {
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28",
-  "User-Agent": "SmartAI-Desktop-Updater"
+  "User-Agent": "Vortex-Desktop-Updater"
 };
 
 function sendUpdateStatus(status, message, release = null) {
@@ -72,12 +72,12 @@ async function checkActionsUpdate() {
         const versionParts = parseVersion(version);
         const assets = Array.isArray(release.assets) ? release.assets : [];
         const publishedAt = release.published_at || release.created_at || null;
-        const releaseInfo = { version, publishedAt, name: release.name || `Smart AI ${version}`, notes: String(release.body || "").slice(0, 4000), htmlUrl: release.html_url || null };
-        // Supports electron-builder's default names: "Smart AI Setup 1.2.3.exe"
+        const releaseInfo = { version, publishedAt, name: release.name || `Vortex ${version}`, notes: String(release.body || "").slice(0, 4000), htmlUrl: release.html_url || null };
+        // Supports electron-builder's default names: "Vortex Setup 1.2.3.exe"
         // and "Smart.AI.Setup.1.2.3.exe".
         const installer = assets.find(asset =>
           asset &&
-          /^Smart[ .]AI[ .]Setup[ .]\d+\.\d+\.\d+\.exe$/i.test(asset.name || "") &&
+          /^Vortex[ .]Setup[ .]\d+\.\d+\.\d+\.exe$/i.test(asset.name || "") &&
           asset.browser_download_url &&
           asset.size > 1000000
         );
@@ -88,13 +88,13 @@ async function checkActionsUpdate() {
 
     const newest = candidates[0];
     if (!newest) {
-      throw new Error("В GitHub Releases не найден готовый Windows-установщик Smart AI.");
+      throw new Error("В GitHub Releases не найден готовый Windows-установщик Vortex.");
     }
 
     if (compareVersions(newest.version, app.getVersion()) <= 0) {
       availableArtifact = null;
       downloadedInstaller = null;
-      const message = `Установлена последняя версия Smart AI (${app.getVersion()}).`;
+      const message = `Установлена последняя версия Vortex (${app.getVersion()}).`;
       sendUpdateStatus("current", message, newest.releaseInfo);
       return { ok: true, available: false, version: app.getVersion(), release: newest.releaseInfo };
     }
@@ -107,10 +107,10 @@ async function checkActionsUpdate() {
       digest: newest.installer.digest || null
     };
     if (downloadedInstaller && fs.existsSync(downloadedInstaller)) {
-      sendUpdateStatus("downloaded", `Smart AI ${newest.version} уже скачан. Перезапусти приложение для установки.`, newest.releaseInfo);
+      sendUpdateStatus("downloaded", `Vortex ${newest.version} уже скачан. Перезапусти приложение для установки.`, newest.releaseInfo);
       return { ok: true, available: true, downloading: false, downloaded: true, version: newest.version, release: newest.releaseInfo };
     }
-    sendUpdateStatus("available", `Найдено обновление ${newest.version}. Начинаем фоновое скачивание — можно продолжать пользоваться Smart AI.`, newest.releaseInfo);
+    sendUpdateStatus("available", `Найдено обновление ${newest.version}. Начинаем фоновое скачивание — можно продолжать пользоваться Vortex.`, newest.releaseInfo);
     void downloadActionsUpdate();
     return { ok: true, available: true, downloading: true, version: newest.version, release: newest.releaseInfo };
   } catch (error) {
@@ -129,9 +129,9 @@ async function downloadActionsUpdate() {
 
   downloadInProgress = true;
   try {
-    sendUpdateStatus("downloading", `Скачиваем Smart AI ${availableArtifact.version} в фоне. Приложением можно пользоваться.`);
+    sendUpdateStatus("downloading", `Скачиваем Vortex ${availableArtifact.version} в фоне. Приложением можно пользоваться.`);
     const response = await fetch(availableArtifact.downloadUrl, {
-      headers: { "User-Agent": "SmartAI-Desktop-Updater" },
+      headers: { "User-Agent": "Vortex-Desktop-Updater" },
       redirect: "follow",
       signal: AbortSignal.timeout(300000)
     });
@@ -160,7 +160,7 @@ async function downloadActionsUpdate() {
     await fs.promises.rename(temporary, target);
     downloadedInstaller = target;
 
-    const message = `Smart AI ${availableArtifact.version} скачан и проверен. Нажмите «Перезапустить и установить».`;
+    const message = `Vortex ${availableArtifact.version} скачан и проверен. Нажмите «Перезапустить и установить».`;
     sendUpdateStatus("downloaded", message);
     return { ok: true, version: availableArtifact.version };
   } catch (error) {
@@ -197,7 +197,7 @@ function installDownloadedUpdate() {
     "try {",
     "  $deadline = (Get-Date).AddSeconds(120)",
     "  while ((Get-Process -Id $parentPid -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }",
-    "  if (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) { throw 'Smart AI did not close in time; installer was not started.' }",
+    "  if (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) { throw 'Vortex did not close in time; installer was not started.' }",
     "  $arguments = '/S /D=' + [char]34 + $installDir + [char]34",
     "  $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
     "  if ($process.ExitCode -ne 0) { throw ('Installer exit code: ' + $process.ExitCode) }",
@@ -210,7 +210,7 @@ function installDownloadedUpdate() {
   ].join("\r\n");
 
   fs.writeFileSync(scriptFile, script, "utf8");
-  sendUpdateStatus("installing", "Закрываем Smart AI. После завершения установки приложение запустится автоматически.");
+  sendUpdateStatus("installing", "Закрываем Vortex. После завершения установки приложение запустится автоматически.");
 
   const child = execFile("powershell.exe", [
     "-NoProfile",
@@ -242,7 +242,7 @@ function createWindow() {
     height: 760,
     minWidth: 720,
     minHeight: 560,
-    title: "Smart AI",
+    title: "Vortex",
     icon: path.join(__dirname, "..", "app", "src", "main", "assets", "smartai-icon.ico"),
     backgroundColor: "#10131b",
     autoHideMenuBar: true,
