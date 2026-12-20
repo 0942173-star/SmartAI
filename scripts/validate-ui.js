@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "app/src/main/assets/index.html"), "utf8");
+const downloadPage = fs.readFileSync(path.join(root, "app/src/main/assets/download.html"), "utf8");
 const server = fs.readFileSync(path.join(root, "server/index.js"), "utf8");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
@@ -67,6 +68,8 @@ const serverQualityChecks = [
   ["adaptive output token budget", "outputTokenBudget"],
   ["complex OpenAI answer verification pass", "second-pass quality review"],
   ["assistant correction behavior", "прямо признай её и исправь ответ"],
+  ["user feedback obedience rules", "ПРЯМЫЕ ЗАМЕЧАНИЯ И КОРРЕКЦИЯ ПОВЕДЕНИЯ ПОЛЬЗОВАТЕЛЕМ"],
+  ["carry user correction through current chat", "Считай конкретное исправление активной инструкцией"],
   ["persistent conversation summaries", "conversationSummary"],
 
   ["saved summary context injection", "summaryInstruction"],
@@ -93,6 +96,16 @@ const serverQualityChecks = [
 ];
 for (const [label, marker] of serverQualityChecks) {
   if (!server.includes(marker)) fail("Missing server quality feature: " + label);
+}
+
+const downloadPageChecks = [
+  ["download page title", "Smart AI — Скачать приложение"],
+  ["Windows 1.3.8 installer link", "Smart.AI.Setup.1.3.8.exe"],
+  ["iPhone web app instructions", "На экран Домой"],
+  ["download page feature section", "Всё важное — в одном помощнике"]
+];
+for (const [label, marker] of downloadPageChecks) {
+  if (!downloadPage.includes(marker)) fail("Missing download page feature: " + label);
 }
 
 const clientQualityChecks = [
