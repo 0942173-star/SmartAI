@@ -7,8 +7,8 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
-  actions: write
+  contents: write
+  actions: read
 
 jobs:
   build-windows:
@@ -22,13 +22,26 @@ jobs:
           node-version: "20"
       - name: Install dependencies
         run: npm install
+      - name: Read app version
+        id: version
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          "version=$($pkg.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       - name: Build Windows installer
         run: npm run build:win
-      - name: Upload Windows app for in-app updater
+      - name: Upload Windows artifact to Actions
         uses: actions/upload-artifact@v4
         with:
           name: SmartAI-Windows
-          path: |
-            release/*.exe
+          path: release/*.exe
           if-no-files-found: error
           retention-days: 90
+      - name: Publish matching public installer
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Smart AI ${{ steps.version.outputs.version }}
+          files: release/*.exe
+          generate_release_notes: true
+          make_latest: true
