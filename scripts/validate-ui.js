@@ -100,7 +100,7 @@ for (const [label, marker] of serverQualityChecks) {
 
 const downloadPageChecks = [
   ["download page title", "Vortex — Скачать приложение"],
-  ["Windows 1.3.9 installer link", "Vortex.Setup.1.3.9.exe"],
+  ["Windows 1.4.0 installer link", "Vortex.Setup.1.4.0.exe"],
   ["iPhone web app instructions", "На экран Домой"],
   ["Android PWA installation instructions", "Google Chrome на Android"],
   ["Android install is explicitly a PWA, not an APK", "без отдельного APK"],
