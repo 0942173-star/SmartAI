@@ -82,7 +82,12 @@ const serverQualityChecks = [
   ["image prompt instruction preservation", "Preserve exact subject identity"],
   ["image prompt optimizer fallback", "using original prompt"],
   ["keyless Pollinations image fallback", "image.pollinations.ai/prompt/"],
-  ["Pollinations image response validation", "Pollinations вернул пустое или слишком большое изображение"]
+  ["Pollinations image response validation", "Pollinations вернул пустое или слишком большое изображение"],
+  ["OpenAI live response streaming", "response.output_text.delta"],
+  ["SSE stream response mode", "text/event-stream; charset=utf-8"],
+  ["streaming enabled in chat client", "stream:true"],
+  ["friendly network error handling", "Похоже, пропало соединение"],
+  ["conversational assistant personality", "ХАРАКТЕР И МАНЕРА ОБЩЕНИЯ"]
 ];
 for (const [label, marker] of serverQualityChecks) {
   if (!server.includes(marker)) fail("Missing server quality feature: " + label);
