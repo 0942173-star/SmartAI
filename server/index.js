@@ -84,7 +84,7 @@ function stripHtml(value) {
 }
 function needsFreshSearch(query) {
   const text = String(query || "").toLowerCase();
-  return /\\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings|research|sources|find online|search the web)\\b/i.test(text)
+  return /\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings|research|sources|find online|search the web)\b/i.test(text)
     || /(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|сч[её]т матча|на этой неделе|в этом месяце|в этом году|найди в интернете|поищи в интернете|найди информацию|проведи исследован|найди источники|покажи источники|со ссылками|проверь в интернете)/i.test(text);
 }
 
@@ -95,32 +95,32 @@ function decodeSearchUrl(value) {
     const redirected = parsed.searchParams.get("uddg") || parsed.searchParams.get("url");
     if (redirected) href = decodeURIComponent(redirected);
   } catch {}
-  return /^https?:\\/\\//i.test(href) ? href : "";
+  return /^https?:\/\//i.test(href) ? href : "";
 }
 
 function parseSearchResults(html, provider) {
   const results = [];
   if (provider === "bing") {
-    const items = html.match(/<item[\\s\\S]*?<\\/item>/gi) || [];
+    const items = html.match(/<item[\s\S]*?<\/item>/gi) || [];
     for (const item of items) {
-      const title = item.match(/<title>([\\s\\S]*?)<\\/title>/i);
-      const link = item.match(/<link>([\\s\\S]*?)<\\/link>/i);
-      const description = item.match(/<description>([\\s\\S]*?)<\\/description>/i);
+      const title = item.match(/<title>([\s\S]*?)<\/title>/i);
+      const link = item.match(/<link>([\s\S]*?)<\/link>/i);
+      const description = item.match(/<description>([\s\S]*?)<\/description>/i);
       const href = decodeSearchUrl(link?.[1]?.trim());
       if (href && title) results.push({ title: stripHtml(title[1]), url: href, snippet: description ? stripHtml(description[1]) : "" });
       if (results.length >= 5) break;
     }
     return results;
   }
-  const anchors = html.match(/<a\\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+  const anchors = html.match(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi) || [];
   for (const anchor of anchors) {
     const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
     const href = decodeSearchUrl(hrefMatch?.[1]);
     if (!href) continue;
-    const title = stripHtml(anchor.replace(/<a\\b[^>]*>/i, "").replace(/<\\/a>$/i, ""));
+    const title = stripHtml(anchor.replace(/<a\b[^>]*>/i, "").replace(/<\/a>$/i, ""));
     const position = html.indexOf(anchor);
     const nearby = position >= 0 ? html.slice(position, position + 1800) : "";
-    const snippetMatch = nearby.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/div>/i);
+    const snippetMatch = nearby.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
     results.push({ title, url: href, snippet: snippetMatch ? stripHtml(snippetMatch[1]) : "" });
     if (results.length >= 5) break;
   }
@@ -157,7 +157,7 @@ function extractModelText(data) {
   const output = Array.isArray(result.output) ? result.output : (Array.isArray(data?.output) ? data.output : []);
   const fromOutput = output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
     .filter(part => typeof part?.text === "string" && (!part.type || ["output_text", "text"].includes(part.type)))
-    .map(part => part.text).join("\\n").trim();
+    .map(part => part.text).join("\n").trim();
   const candidates = [
     result.response, result.output_text, data?.output_text,
     result.choices?.[0]?.message?.content, data?.choices?.[0]?.message?.content,
@@ -169,15 +169,15 @@ function extractModelText(data) {
 
 function hasInternalLeak(value) {
   const text = String(value || "");
-  return /(?:^|\\n)\\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian)\\b/i.test(text)
-    || /<\\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
-    || /(?:^|\\n)\\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\\b/i.test(text);
+  return /(?:^|\n)\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian)\b/i.test(text)
+    || /<\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
+    || /(?:^|\n)\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\b/i.test(text);
 }
 
 function cleanModelReply(value) {
   return String(value || "")
-    .replace(/<\\|(?:assistant|analysis|final|im_start|im_end|end|eot_id)[^|]*\\|>/gi, "")
-    .replace(/^\\s*(?:assistant|final answer|ответ ассистента)\\s*:\\s*/i, "")
+    .replace(/<\|(?:assistant|analysis|final|im_start|im_end|end|eot_id)[^|]*\|>/gi, "")
+    .replace(/^\s*(?:assistant|final answer|ответ ассистента)\s*:\s*/i, "")
     .trim();
 }
 
