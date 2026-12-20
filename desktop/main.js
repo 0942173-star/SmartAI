@@ -16,9 +16,9 @@ const API_HEADERS = {
   "User-Agent": "SmartAI-Desktop-Updater"
 };
 
-function sendUpdateStatus(status, message) {
+function sendUpdateStatus(status, message, release = null) {
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("smartai:update-status", { status, message });
+    mainWindow.webContents.send("smartai:update-status", { status, message, release });
   }
 }
 
@@ -67,6 +67,8 @@ async function checkActionsUpdate() {
         const version = String(release.tag_name || "").replace(/^v/i, "");
         const versionParts = parseVersion(version);
         const assets = Array.isArray(release.assets) ? release.assets : [];
+        const publishedAt = release.published_at || release.created_at || null;
+        const releaseInfo = { version, publishedAt, name: release.name || `Smart AI ${version}`, notes: String(release.body || "").slice(0, 4000), htmlUrl: release.html_url || null };
         // Supports electron-builder's default names: "Smart AI Setup 1.2.3.exe"
         // and "Smart.AI.Setup.1.2.3.exe".
         const installer = assets.find(asset =>
@@ -75,7 +77,7 @@ async function checkActionsUpdate() {
           asset.browser_download_url &&
           asset.size > 1000000
         );
-        return { version, versionParts, installer };
+        return { version, versionParts, installer, releaseInfo };
       })
       .filter(item => item.versionParts && item.installer)
       .sort((a, b) => compareVersions(b.version, a.version));
@@ -89,8 +91,8 @@ async function checkActionsUpdate() {
       availableArtifact = null;
       downloadedInstaller = null;
       const message = `Установлена последняя версия Smart AI (${app.getVersion()}).`;
-      sendUpdateStatus("current", message);
-      return { ok: true, available: false, version: app.getVersion() };
+      sendUpdateStatus("current", message, newest.releaseInfo);
+      return { ok: true, available: false, version: app.getVersion(), release: newest.releaseInfo };
     }
 
     availableArtifact = {
@@ -100,8 +102,8 @@ async function checkActionsUpdate() {
       expectedSize: newest.installer.size
     };
     downloadedInstaller = null;
-    sendUpdateStatus("available", `Доступно обновление ${newest.version}. Нажмите «Скачать обновление».`);
-    return { ok: true, available: true, version: newest.version };
+    sendUpdateStatus("available", `Доступно обновление ${newest.version}. Нажмите «Скачать обновление».`, newest.releaseInfo);
+    return { ok: true, available: true, version: newest.version, release: newest.releaseInfo };
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
     sendUpdateStatus("error", `Не удалось проверить обновления: ${message}`);
