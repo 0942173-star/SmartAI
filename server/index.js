@@ -25,8 +25,9 @@ app.get("/health", (_req, res) => {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-    if (!message || message.length > 12000) {
+    const incoming = Array.isArray(req.body?.messages) ? req.body.messages.filter((m) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string").slice(-20).map((m) => ({ role: m.role, content: m.content.trim().slice(0, 12000) })).filter((m) => m.content) : (typeof req.body?.message === "string" && req.body.message.trim() ? [{ role: "user", content: req.body.message.trim() }] : []);
+    const message = incoming.length ? incoming[incoming.length - 1].content : "";
+    if (!message || message.length > 12000 || incoming[incoming.length - 1].role !== "user" || incoming.reduce((n, m) => n + m.content.length, 0) > 30000) {
       return res.status(400).json({ error: "Сообщение пустое или слишком длинное." });
     }
 
@@ -38,7 +39,7 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const model = cleanEnv(process.env.CLOUDFLARE_MODEL) || "@cf/meta/llama-3.1-8b-instruct";
+    const model = cleanEnv(process.env.CLOUDFLARE_MODEL) || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model.split("/").map(encodeURIComponent).join("/")}`;
 
     const upstream = await fetch(endpoint, {
@@ -51,11 +52,13 @@ app.post("/api/chat", async (req, res) => {
         messages: [
           {
             role: "system",
-            content: "Ты Smart AI — полезный, точный и дружелюбный ИИ-помощник. Отвечай на языке пользователя."
+            content: "Ты — Smart AI, сильный универсальный ИИ-помощник. Отвечай на языке пользователя, по умолчанию на русском. Учитывай всю историю переписки и не проси повторять уже сказанное. Давай конкретные, точные и полезные ответы. Если пользователь новичок — объясняй простыми словами и маленькими шагами. Для сложных задач тщательно проверяй факты, вычисления и код про себя; не показывай скрытые внутренние рассуждения, но давай понятное краткое объяснение. Не выдумывай факты, ссылки, источники или результаты действий. Если не уверен — прямо скажи. Если данных достаточно, сразу помогай; если без уточнения нельзя — задай один короткий вопрос. В программировании учитывай безопасность и совместимость, давай полный рабочий пример и объясняй, как проверить. По умолчанию отвечай ясно и достаточно кратко, но раскрывай сложные темы подробно по просьбе. Никогда не утверждай, что выполнил внешнее действие без подтверждения."
           },
-          { role: "user", content: message }
+          ...incoming
         ],
-        max_tokens: 1200
+        max_tokens: 2200,
+        temperature: 0.35,
+        top_p: 0.9
       })
     });
 
