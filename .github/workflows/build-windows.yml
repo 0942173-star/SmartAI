@@ -1,4 +1,4 @@
-name: Build Smart AI for Windows
+name: Build Vortex for Windows
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
           node --check server/index.js
           node --check app/src/main/assets/service-worker.js
           node -e "const fs=require('fs'); const html=fs.readFileSync('app/src/main/assets/index.html','utf8'); const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]; if(!scripts.length) throw new Error('No inline JavaScript found'); scripts.forEach((match,index)=>new Function(match[1])); JSON.parse(fs.readFileSync('package.json','utf8')); JSON.parse(fs.readFileSync('app/src/main/assets/manifest.webmanifest','utf8')); console.log('All JavaScript and JSON checks passed');"
-      - name: Validate Smart AI settings and UI actions
+      - name: Validate Vortex settings and UI actions
         run: node scripts/validate-ui.js
       - name: Install dependencies
         run: npm install
@@ -42,7 +42,7 @@ jobs:
       - name: Upload Windows artifact to Actions
         uses: actions/upload-artifact@v4
         with:
-          name: SmartAI-Windows
+          name: Vortex-Windows
           path: release/*.exe
           if-no-files-found: error
           retention-days: 90
@@ -50,7 +50,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
-          name: Smart AI ${{ steps.version.outputs.version }}
+          name: Vortex ${{ steps.version.outputs.version }}
           files: release/*.exe
           generate_release_notes: true
           make_latest: true
