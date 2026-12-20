@@ -68,7 +68,7 @@ const serverQualityChecks = [
   ["complex OpenAI answer verification pass", "second-pass quality review"],
   ["assistant correction behavior", "прямо признай её и исправь ответ"],
   ["persistent conversation summaries", "conversationSummary"],
-  ["manual summarize command", "/summarize"],
+
   ["saved summary context injection", "summaryInstruction"],
   ["OpenAI network-error fallback", "OpenAI network request failed; falling back to Cloudflare"],
   ["OpenAI vision bypasses Cloudflare license gate", "containsImage && !openaiApiKey && !visionLicenseAccepted"],
@@ -85,12 +85,21 @@ const serverQualityChecks = [
   ["Pollinations image response validation", "Pollinations вернул пустое или слишком большое изображение"],
   ["OpenAI live response streaming", "response.output_text.delta"],
   ["SSE stream response mode", "text/event-stream; charset=utf-8"],
-  ["streaming enabled in chat client", "stream:true"],
-  ["friendly network error handling", "Похоже, пропало соединение"],
+
+
   ["conversational assistant personality", "ХАРАКТЕР И МАНЕРА ОБЩЕНИЯ"]
 ];
 for (const [label, marker] of serverQualityChecks) {
   if (!server.includes(marker)) fail("Missing server quality feature: " + label);
+}
+
+const clientQualityChecks = [
+  ["manual summarize command", "/summarize"],
+  ["streaming enabled in chat client", "stream:true"],
+  ["friendly network error handling", "Похоже, пропало соединение"]
+];
+for (const [label, marker] of clientQualityChecks) {
+  if (!html.includes(marker)) fail("Missing client quality feature: " + label);
 }
 
 if (!pkg.build || !pkg.build.win || !pkg.build.win.target) fail("Windows build target is missing.");
