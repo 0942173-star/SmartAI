@@ -183,7 +183,14 @@ app.post("/api/chat", async (req, res) => {
     const languageInstruction = userSettings.allowSwears === false
       ? " Не используй ненормативную лексику, даже если пользователь матерится."
       : " Не цензурируй обычную ненормативную лексику: если она уместна в контексте, можешь свободно её понимать и использовать. При этом соблюдай правила безопасности.";
-    const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction;
+    const memoryContext = typeof userSettings.memoryContext === "string" ? userSettings.memoryContext.trim().slice(0, 4000) : "";
+    const memoryInstruction = memoryContext
+      ? "\\n\\nПАМЯТЬ ПОЛЬЗОВАТЕЛЯ (локальные заметки, предоставленные приложением):\\n" + memoryContext + "\\nИспользуй эти сведения только если они уместны. Если заметка противоречит текущему сообщению, приоритет у текущего сообщения."
+      : "";
+    const agentInstruction = userSettings.agentMode === true
+      ? "\\n\\nРЕЖИМ АГЕНТА: для сложной задачи сначала кратко сформулируй цель и план, затем выполни доступные действия в рамках подключённых возможностей (например, интернет-поиск и генерация изображений), проверь результат и сообщи, что сделано. Не утверждай, что управлял браузером, файлами или приложениями, если соответствующий инструмент реально не подключён. Если действие невозможно, честно объясни ограничение и предложи следующий практический шаг."
+      : "";
+    const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction + memoryInstruction + agentInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
     const reasoningEffort = ["low", "medium", "high"].includes(userSettings.reasoningEffort)
