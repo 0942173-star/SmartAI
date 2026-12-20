@@ -142,10 +142,67 @@ body[data-wallpaper="blue"] .spaceWallpaper{filter:hue-rotate(28deg) saturate(1.
 body[data-wallpaper="pink"] .spaceWallpaper{filter:hue-rotate(-38deg) saturate(1.45);background:radial-gradient(ellipse at 75% 42%,rgba(255,52,180,.38),transparent 35%),radial-gradient(ellipse at 24% 78%,rgba(120,65,255,.28),transparent 40%),linear-gradient(145deg,#09020d,#210b2b 52%,#05030d)!important}
 body[data-wallpaper="void"] .spaceWallpaper{filter:grayscale(.55) brightness(.68);background:radial-gradient(ellipse at 68% 40%,rgba(75,75,105,.2),transparent 38%),linear-gradient(145deg,#000 0%,#080812 55%,#010105 100%)!important}
 body[data-wallpaper="nebula"] .spaceWallpaper{filter:none}
+
+/* Professional Smart AI visual system */
+:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color-scheme:dark}
+html,body{background:#0b0f14!important;color:#e6eaf0}
+body{background:#0b0f14!important}
+.spaceWallpaper{display:none!important}
+body:before,body:after{display:none!important}
+.top,.bottom{background:#10161e!important;border-color:#26313d!important;backdrop-filter:none!important}
+.top{padding:15px 22px;box-shadow:0 1px 0 #ffffff05}
+.logo{width:36px;height:36px;border-radius:9px;box-shadow:none!important}
+.brand{font-size:17px;letter-spacing:.01em;font-weight:650}
+.sub{color:#8995a3;font-size:12px}
+.chat{padding:26px clamp(16px,5vw,72px) 22px;gap:16px;scrollbar-color:#394654 transparent}
+.msg{border-radius:12px!important;padding:13px 16px;line-height:1.58;box-shadow:none!important;transform:none!important}
+.bot{background:#151d27!important;border:1px solid #273340;color:#e5eaf0}
+.user{background:#24384b!important;border:1px solid #34536b;color:#f2f6fa}
+.welcome{max-width:460px;color:#8995a3;line-height:1.7;animation:none!important}
+.welcome b{font-size:27px;letter-spacing:-.03em;font-weight:650;color:#edf2f7;margin-bottom:10px}
+.bottom{padding:14px clamp(12px,4vw,54px) calc(14px + env(safe-area-inset-bottom))}
+.entry{max-width:1050px;margin:0 auto;background:#151d27;border:1px solid #34414e;border-radius:13px;padding:6px;box-shadow:none!important;transform:none!important}
+.entry:focus-within{border-color:#557b9b;box-shadow:0 0 0 2px #557b9b20!important}
+.entry input{font-family:inherit;font-size:15px;padding:10px;color:#e6eaf0}
+.entry button,.attach,.topIcon,.settingsBtn{font-family:inherit;border-radius:9px!important;box-shadow:none!important;transform:none!important}
+.entry button{background:#263746;color:#eaf1f7}
+.entry button:hover:not(:disabled){filter:brightness(1.12)}
+.entry #send{background:#416b8b;color:white;font-size:17px}
+.entry .modeButton{background:#202b36;border:1px solid #354453;color:#c4d0dc;font-size:12px;padding:0 11px}
+.entry .modeButton.active{background:#29465d;border-color:#557b9b;color:#fff}
+.attach{background:#202b36;color:#c4d0dc}
+.hint{color:#778492;font-size:11px}
+.preview{background:#151d27;border:1px solid #2a3743;border-radius:10px}
+.settingsScreen{background:rgba(11,15,20,.985)!important;backdrop-filter:blur(12px)}
+.settingsHeader,.settingsFooter{border-color:#26313d!important}
+.backBtn{background:#18222c;border-color:#344452;border-radius:9px}
+.settingsHeader h2{font-size:21px;font-weight:650}
+.settingsHeader p{color:#8995a3}
+.settingsGroup{background:#121a23!important;border:1px solid #293744!important;border-radius:12px!important;box-shadow:none!important;animation:none!important}
+.settingsGroup h3{color:#8eafc8;letter-spacing:.07em;font-size:11px}
+.settingsGroup .setting{color:#d5dde5;border-color:#26323d}
+.settingsGroup select,.settingsGroup textarea{background:#0e141b!important;border-color:#344452!important;color:#e6eaf0!important;border-radius:8px!important}
+.settingsAction{background:#19232d!important;border:1px solid #344452!important;border-radius:9px!important;color:#dce5ed!important;transition:background .15s ease}
+.settingsAction:hover{background:#22313e!important;transform:none}
+.settingsAction.danger{background:#2a1b1e!important;border-color:#604044!important}
+.settingsAction.success{background:#172820!important;border-color:#345c46!important}
+.settingsPanel{background:#121a23!important;border:1px solid #293744!important;box-shadow:0 16px 40px #0008}
+.settingsClose{background:#416b8b!important}
+.historySidebar{background:#10161e!important;border-color:#26313d!important;backdrop-filter:none}
+.historyItem{border-radius:8px;color:#cbd5df}
+.historyItem:hover,.historyItem.active{background:#1b2935!important;border-color:#354b5d!important}
+.historyDelete:hover{color:#d58b8b}
+.newChatCard{background:#151d27!important;border:1px solid #344452!important;border-radius:13px!important}
+.newChatCard input{background:#0e141b!important;border-color:#344452!important}
+.newChatActions .primary{background:#416b8b!important}
+#imageMode{min-width:64px}
+#voiceInput,#speakLast{width:auto!important;min-width:42px!important;flex:0 0 auto!important;padding:0 9px;font-size:11px!important}
+@media(max-width:700px){.top{padding:12px 14px}.chat{padding:18px 12px}.brand{font-size:16px}.entry{gap:5px}.entry .modeButton{padding:0 8px}.entry input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div><button class="topIcon" id="historyToggle" aria-label="История чатов" title="История чатов">☰</button><button class="settingsBtn" id="newChatBtn" aria-label="Новый чат" title="Новый чат">＋</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">⚙ Настройки</button></header>
+<header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">Рабочее пространство ИИ</div></div><button class="topIcon" id="historyToggle" aria-label="История чатов" title="История чатов">Чаты</button><button class="settingsBtn" id="newChatBtn" aria-label="Новый чат" title="Новый чат">＋</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
- <div class="settingsHeader"><button class="backBtn" id="closeSettings">←</button><div><h2>Настройки</h2><p>Настрой Smart AI под себя</p></div></div>
+ <div class="settingsHeader"><button class="backBtn" id="closeSettings">←</button><div><h2>Настройки</h2><p>Параметры приложения и рабочего пространства</p></div></div>
  <div class="settingsScroll">
   <section class="settingsGroup"><h3>Персонализация</h3>
    <label class="setting">Стиль ответов<select id="replyStyle"><option value="balanced">Сбалансированный</option><option value="short">Краткий</option><option value="detailed">Подробный</option></select></label>
@@ -173,8 +230,8 @@ body[data-wallpaper="nebula"] .spaceWallpaper{filter:none}
  </div>
  <div class="settingsFooter"><span>Smart AI · Настройки сохраняются автоматически</span></div>
 </section>
-<div class="appShell"><div class="chatArea"><main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div></main>
-<footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><button class="modeButton" id="imageMode" type="button" title="Создать изображение">🎨</button><button class="modeButton" id="agentModeButton" type="button" title="Режим агента">Агент</button><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><input id="textFile" type="file" accept=".txt,.md,.csv,.json,.js,.ts,.html,.css,.py,.log,.xml" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button class="attach" id="fileAttach" aria-label="Прикрепить файл" title="Прикрепить текстовый файл">📎</button><button class="attach" id="voiceInput" aria-label="Голосовой ввод" title="Голосовой ввод">🎙</button><button id="speakLast" aria-label="Озвучить последний ответ" title="Озвучить последний ответ">🔊</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer></div><aside class="historySidebar collapsed" id="historySidebar"><div class="historyHead"><span>Прошлые чаты</span><button class="historyDelete" id="closeHistory" title="Скрыть">×</button></div><div class="historyList" id="historyList"><div class="historyEmpty">Здесь будут сохраняться ваши диалоги.</div></div></aside></div>
+<div class="appShell"><div class="chatArea"><main class="chat" id="chat"><div class="welcome" id="welcome"><b>Smart AI</b>Рабочее пространство для вопросов, анализа и создания материалов.</div></main>
+<footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><button class="modeButton" id="imageMode" type="button" title="Создать изображение">Изобр.</button><button class="modeButton" id="agentModeButton" type="button" title="Режим агента">Агент</button><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><input id="textFile" type="file" accept=".txt,.md,.csv,.json,.js,.ts,.html,.css,.py,.log,.xml" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button class="attach" id="fileAttach" aria-label="Прикрепить файл" title="Прикрепить текстовый файл">📎</button><button class="attach" id="voiceInput" aria-label="Голосовой ввод" title="Голосовой ввод">Микр.</button><button id="speakLast" aria-label="Озвучить последний ответ" title="Озвучить последний ответ">Аудио</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer></div><aside class="historySidebar collapsed" id="historySidebar"><div class="historyHead"><span>Прошлые чаты</span><button class="historyDelete" id="closeHistory" title="Скрыть">×</button></div><div class="historyList" id="historyList"><div class="historyEmpty">Здесь будут сохраняться ваши диалоги.</div></div></aside></div>
 <div class="newChatPrompt" id="newChatPrompt"><div class="newChatCard"><h3>Начать новый чат?</h3><p>Текущий диалог сохранится в истории.</p><input id="newChatTitle" maxlength="60" placeholder="Название чата (необязательно)"><div class="newChatActions"><button id="cancelNewChat">Отмена</button><button class="primary" id="confirmNewChat">Создать чат</button></div></div></div>
 <script>
 
