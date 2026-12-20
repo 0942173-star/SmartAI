@@ -24,7 +24,9 @@ jobs:
         run: |
           node --check desktop/main.js
           node --check desktop/preload.js
-          node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8'))"
+          node --check server/index.js
+          node --check app/src/main/assets/service-worker.js
+          node -e "const fs=require('fs'); const html=fs.readFileSync('app/src/main/assets/index.html','utf8'); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]; if(!scripts.length) throw new Error('No inline JavaScript found'); scripts.forEach((match,index)=>new Function(match[1])); JSON.parse(fs.readFileSync('package.json','utf8')); JSON.parse(fs.readFileSync('app/src/main/assets/manifest.webmanifest','utf8')); console.log('All JavaScript and JSON checks passed');"
       - name: Install dependencies
         run: npm install
       - name: Read app version
