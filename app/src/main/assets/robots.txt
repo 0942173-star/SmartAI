@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: https://smartai-ttg2.onrender.com/sitemap.xml
