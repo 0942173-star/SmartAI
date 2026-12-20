@@ -243,6 +243,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 560,
     title: "Smart AI",
+    icon: path.join(__dirname, "..", "app", "src", "main", "assets", "smartai-icon.ico"),
     backgroundColor: "#10131b",
     autoHideMenuBar: true,
     webPreferences: {
