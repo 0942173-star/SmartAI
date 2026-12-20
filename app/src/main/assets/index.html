@@ -74,8 +74,34 @@ body.light .settingsAction{background:#eef0fa;color:#202638;border-color:#d6dbea
 body.light .settingsHeader,body.light .settingsFooter{border-color:#dce0eb}
 body.light .settingsHeader p,body.light .updateStatus{color:#68738a}
 @media(max-width:520px){.settingsHeader{padding-top:calc(16px + env(safe-area-inset-top))}.settingsScroll{padding:14px 12px 28px}.settingsGroup{padding:14px}.settingsGroup .setting{font-size:13px}.settingsGroup select{max-width:52%}}
+
+/* Chat history sidebar */
+.appShell{display:flex;flex:1;min-height:0;position:relative}
+.historySidebar{width:290px;flex:0 0 290px;border-right:1px solid #293041;background:rgba(17,19,31,.9);backdrop-filter:blur(18px);display:flex;flex-direction:column;transition:width .25s,flex-basis .25s,margin .25s;overflow:hidden}
+.historySidebar.collapsed{width:0;flex-basis:0;border:0}
+.historyHead{display:flex;align-items:center;justify-content:space-between;padding:17px 14px 12px;font-weight:700}
+.historyList{overflow:auto;padding:4px 9px 16px;flex:1}
+.historyItem{display:flex;align-items:center;gap:8px;padding:11px 10px;margin:4px 0;border-radius:11px;color:#dce3f4;cursor:pointer;border:1px solid transparent;min-width:0}
+.historyItem:hover{background:#252338}.historyItem.active{background:#302448;border-color:#60417d}
+.historyTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-size:13px}
+.historyDelete{border:0;background:transparent;color:#8e91a6;font-size:17px;cursor:pointer;opacity:.6}.historyDelete:hover{color:#ff879c;opacity:1}
+.historyEmpty{padding:14px;color:#858da3;font-size:13px;line-height:1.5}
+.chatArea{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.topIcon{border:1px solid #343e52;background:#242b3a;color:#eaf0ff;border-radius:11px;padding:9px 12px;font-size:18px;cursor:pointer}
+.newChatPrompt{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:#05050ab8;backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:.2s}
+.newChatPrompt.open{opacity:1;visibility:visible}
+.newChatCard{width:min(390px,100%);padding:22px;border-radius:20px;background:#202235;border:1px solid #51406d;box-shadow:0 20px 60px #0008;transform:translateY(12px) scale(.98);transition:.22s}
+.newChatPrompt.open .newChatCard{transform:translateY(0) scale(1)}
+.newChatCard h3{margin:0 0 8px}.newChatCard p{color:#aab4c8;font-size:13px;margin:0 0 16px}
+.newChatCard input{width:100%;padding:12px;border-radius:11px;border:1px solid #51436b;background:#151321;color:#fff;font-size:15px;outline:none}
+.newChatActions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.newChatActions button{border:0;border-radius:10px;padding:10px 15px;background:#34304a;color:#fff;cursor:pointer}
+.newChatActions .primary{background:#7351df}
+body.light .historySidebar{background:#fff;border-color:#dce0eb}body.light .historyItem{color:#293247}body.light .historyItem.active,body.light .historyItem:hover{background:#edf0fa}
+body.light .newChatCard{background:#fff;color:#202638}body.light .newChatCard p{color:#68738a}body.light .newChatCard input{background:#f1f3f9;color:#202638;border-color:#d4d9e6}
+@media(max-width:700px){.historySidebar{position:absolute;z-index:12;top:0;bottom:0;left:0;box-shadow:12px 0 35px #0005}.historySidebar.collapsed{box-shadow:none}.historySidebar:not(.collapsed){width:min(290px,82vw);flex-basis:min(290px,82vw)}}
 </style></head><body>
-<header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div><button class="settingsBtn" id="newChatBtn" aria-label="Новый чат" title="Новый чат">＋</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">⚙ Настройки</button></header>
+<header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div><button class="topIcon" id="historyToggle" aria-label="История чатов" title="История чатов">☰</button><button class="settingsBtn" id="newChatBtn" aria-label="Новый чат" title="Новый чат">＋</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">⚙ Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings">←</button><div><h2>Настройки</h2><p>Настрой Smart AI под себя</p></div></div>
  <div class="settingsScroll">
@@ -104,12 +130,12 @@ body.light .settingsHeader p,body.light .updateStatus{color:#68738a}
  </div>
  <div class="settingsFooter"><span>Smart AI · Настройки сохраняются автоматически</span></div>
 </section>
-<main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div></main>
+<div class="appShell"><aside class="historySidebar collapsed" id="historySidebar"><div class="historyHead"><span>Прошлые чаты</span><button class="historyDelete" id="closeHistory" title="Скрыть">×</button></div><div class="historyList" id="historyList"><div class="historyEmpty">Здесь будут сохраняться ваши диалоги.</div></div></aside><div class="chatArea"><main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div></main>
 <footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer>
 <script>
 const API_URL = "https://smartai-ttg2.onrender.com/api/chat";
 const chat=document.getElementById('chat'),input=document.getElementById('prompt'),sendButton=document.getElementById('send'),hint=document.getElementById('hint');
-const conversation=[];
+let conversation=[];let currentChatId=null;let chats=[];\ntry{chats=JSON.parse(localStorage.getItem('smartai-chats')||'[]');if(!Array.isArray(chats))chats=[]}catch{chats=[]}\nfunction saveChats(){localStorage.setItem('smartai-chats',JSON.stringify(chats.slice(0,100)))}\nfunction makeId(){return (crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2))}\nfunction renderHistory(){const list=document.getElementById('historyList');list.innerHTML='';if(!chats.length){list.innerHTML='<div class="historyEmpty">Здесь будут сохраняться ваши диалоги.</div>';return}chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(item=>{const row=document.createElement('div');row.className='historyItem'+(item.id===currentChatId?' active':'');const title=document.createElement('span');title.className='historyTitle';title.textContent=item.title||'Новый чат';title.title=title.textContent;title.onclick=()=>loadChat(item.id);const del=document.createElement('button');del.className='historyDelete';del.textContent='×';del.title='Удалить чат';del.onclick=e=>{e.stopPropagation();if(!confirm('Удалить этот чат из истории?'))return;chats=chats.filter(c=>c.id!==item.id);saveChats();if(currentChatId===item.id)startBlankChat();renderHistory()};row.append(title,del);row.onclick=()=>loadChat(item.id);list.appendChild(row)})}\nfunction persistCurrent(){if(!conversation.length)return;let item=chats.find(c=>c.id===currentChatId);if(!item){item={id:currentChatId||makeId(),title:'Новый чат',messages:[],updatedAt:Date.now()};currentChatId=item.id;chats.unshift(item)}item.messages=conversation;item.updatedAt=Date.now();saveChats();renderHistory()}\nfunction loadChat(id){const item=chats.find(c=>c.id===id);if(!item)return;currentChatId=id;conversation=Array.isArray(item.messages)?item.messages.slice():[];renderConversation();renderHistory();document.getElementById('historySidebar').classList.add('collapsed')}\nfunction renderConversation(){chat.innerHTML='';if(!conversation.length){chat.innerHTML='<div class="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div>';return}conversation.forEach(m=>{const txt=typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(txt)add(txt,m.role==='user'?'user':'bot')})}\nasync function generateChatTitle(){const item=chats.find(c=>c.id===currentChatId);if(!item||item.title!=='Новый чат')return;const first=conversation.find(m=>m.role==='user');const firstText=typeof first?.content==='string'?first.content:(first?.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(!firstText)return;try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Придумай короткий заголовок для этого диалога (2–6 слов). Не используй кавычки, точку и пояснения. Отрази главную тему запроса. Запрос: '+firstText.slice(0,1200)}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});const d=await r.json();if(r.ok&&d.reply){item.title=d.reply.trim().replace(/^["«]|["»]$/g,'').split(/\\n/)[0].slice(0,60)||'Новый чат';item.updatedAt=Date.now();saveChats();renderHistory()}}catch(e){}}
 const defaults={replyStyle:'balanced',allowSwears:true,theme:'dark',reasoningEffort:'medium',webSearch:false};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('smartai-settings')||'{}')}}catch{}
@@ -132,11 +158,7 @@ function closeSettings(){saveSettings();settingsScreen.classList.remove('active'
 document.getElementById('settingsBtn').addEventListener('click',openSettings);
 document.getElementById('closeSettings').addEventListener('click',closeSettings);
 settingIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',saveSettings)});
-document.getElementById('newChatBtn').addEventListener('click',()=>{
- if(!conversation.length)return;
- if(!confirm('Начать новый чат? Текущая переписка останется только в этом окне до закрытия.'))return;
- conversation.length=0;chat.innerHTML='<div class="welcome" id="welcome"><b>Новый чат</b>Чем могу помочь?</div>';hint.textContent='Новый диалог начат';input.focus();
-});
+function startBlankChat(){conversation=[];currentChatId=null;chat.innerHTML='<div class="welcome"><b>Новый чат</b>Чем могу помочь?</div>';hint.textContent='Новый диалог начат';renderHistory();input.focus()}\ndocument.getElementById('newChatBtn').addEventListener('click',()=>{document.getElementById('newChatTitle').value='';document.getElementById('newChatPrompt').classList.add('open');setTimeout(()=>document.getElementById('newChatTitle').focus(),100)});\ndocument.getElementById('cancelNewChat').onclick=()=>document.getElementById('newChatPrompt').classList.remove('open');\ndocument.getElementById('confirmNewChat').onclick=()=>{const title=document.getElementById('newChatTitle').value.trim();persistCurrent();startBlankChat();if(title){const item={id:makeId(),title,messages:[],updatedAt:Date.now()};chats.unshift(item);currentChatId=item.id;saveChats();renderHistory()}document.getElementById('newChatPrompt').classList.remove('open')};\ndocument.getElementById('historyToggle').onclick=()=>document.getElementById('historySidebar').classList.toggle('collapsed');document.getElementById('closeHistory').onclick=()=>document.getElementById('historySidebar').classList.add('collapsed');renderHistory();
 document.getElementById('clearHistory').addEventListener('click',()=>{
  if(!confirm('Удалить сообщения из текущего чата?'))return;
  conversation.length=0;chat.innerHTML='<div class="welcome" id="welcome"><b>Чат очищен</b>Можем начать заново.</div>';hint.textContent='История текущего чата очищена';
@@ -187,7 +209,7 @@ async function send(){
  const bubble=add(messageText,'user');
  if(imageData){const img=document.createElement('img');img.src=imageData;img.alt='Отправленное изображение';img.style.cssText='display:block;max-width:220px;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px';bubble.appendChild(img)}
  const content=imageData?[{type:'text',text:messageText},{type:'image_url',image_url:{url:imageData}}]:messageText;
- conversation.push({role:'user',content});input.value='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
+ conversation.push({role:'user',content});persistCurrent();input.value='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
  const pending=add('Готовлю ответ…','bot');
  try{
   const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-20),settings})});
