@@ -3,10 +3,10 @@ name: Build Smart AI for Windows
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -20,13 +20,17 @@ jobs:
           node-version: "20"
       - name: Install dependencies
         run: npm install
-      - name: Build Windows installer and portable app
+      - name: Build and publish Windows installer
         run: npm run build:win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Windows app
         uses: actions/upload-artifact@v4
         with:
           name: SmartAI-Windows
           path: |
             release/*.exe
+            release/latest.yml
+            release/*.blockmap
           if-no-files-found: error
           retention-days: 30
