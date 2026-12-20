@@ -103,6 +103,8 @@ const downloadPageChecks = [
   ["Windows 1.3.9 installer link", "Vortex.Setup.1.3.9.exe"],
   ["iPhone web app instructions", "На экран Домой"],
   ["Android PWA installation instructions", "Google Chrome на Android"],
+  ["Android install is explicitly a PWA, not an APK", "без отдельного APK"],
+  ["Vortex release version matches installer", "Vortex.Setup.1.4.0.exe"],
   ["search engine canonical URL", "rel=\"canonical\""],
   ["Vortex software structured data", "\"@type\":\"SoftwareApplication\""],
   ["download page feature section", "Всё важное — в одном помощнике"]
@@ -127,9 +129,10 @@ for (const [label, marker] of clientQualityChecks) {
 
 if (!pkg.build || !pkg.build.win || !pkg.build.win.target) fail("Windows build target is missing.");
 if (pkg.build && pkg.build.android) fail("Android APK build configuration must not be added; Android uses the installable PWA.");
-if (!server.includes("X-Content-Type-Options") || !server.includes("Strict-Transport-Security")) fail("Security response headers are missing.");
+if (!server.includes("X-Content-Type-Options") || !server.includes("Strict-Transport-Security") || !server.includes("Content-Security-Policy") || !server.includes("frame-ancestors 'none'")) fail("Security response headers are missing.");
+if (!server.includes("Origin is not allowed.") || !server.includes("apiRateBuckets.keys().next().value")) fail("API origin enforcement or bounded rate-limit storage is missing.");
 if (!server.includes("Per-IP API throttling")) fail("API rate limiting is missing.");
-if (!html.includes("<title>Vortex")) fail("Web app title is not rebranded to Vortex.");
+if (!html.includes("<title>Vortex") || html.includes("SMART AI · DESKTOP")) fail("Web app title or visible brand is not fully rebranded to Vortex.");
 
 if (!process.exitCode) {
   console.log("Vortex UI validation passed: scripts, element ids, settings navigation, settings actions, server settings, and Windows build configuration.");
