@@ -145,7 +145,7 @@ body.light .newChatCard{background:#fff;color:#202638}body.light .newChatCard p{
 const textFileInput=document.getElementById('textFile');
 let attachedTextFile='';
 document.getElementById('fileAttach').addEventListener('click',()=>textFileInput.click());
-textFileInput.addEventListener('change',async()=>{const file=textFileInput.files?.[0];if(!file)return;if(file.size>500000){hint.textContent='Файл больше 500 КБ. Выбери файл поменьше.';textFileInput.value='';return}try{attachedTextFile='\\n\\nСодержимое файла '+file.name+':\\n'+(await file.text()).slice(0,30000);hint.textContent='Файл прикреплён: '+file.name+' — содержимое отправится вместе с сообщением.'}catch{hint.textContent='Не удалось прочитать файл.'}textFileInput.value=''});
+textFileInput.addEventListener('change',async()=>{const file=textFileInput.files?.[0];if(!file)return;if(file.size>500000){hint.textContent='Файл больше 500 КБ. Выбери файл поменьше.';textFileInput.value='';return}try{attachedTextFile='\n\nСодержимое файла '+file.name+':\n'+(await file.text()).slice(0,30000);hint.textContent='Файл прикреплён: '+file.name+' — содержимое отправится вместе с сообщением.'}catch{hint.textContent='Не удалось прочитать файл.'}textFileInput.value=''});
 let recognition=null;
 const voiceButton=document.getElementById('voiceInput');
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -166,7 +166,7 @@ function renderHistory(){const list=document.getElementById('historyList');list.
 function persistCurrent(){if(!conversation.length)return;let item=chats.find(c=>c.id===currentChatId);if(!item){item={id:currentChatId||makeId(),title:'Новый чат',messages:[],updatedAt:Date.now()};currentChatId=item.id;chats.unshift(item)}item.messages=conversation;item.updatedAt=Date.now();saveChats();renderHistory()}
 function loadChat(id){const item=chats.find(c=>c.id===id);if(!item)return;currentChatId=id;conversation=Array.isArray(item.messages)?item.messages.slice():[];renderConversation();renderHistory();document.getElementById('historySidebar').classList.add('collapsed')}
 function renderConversation(){chat.innerHTML='';if(!conversation.length){chat.innerHTML='<div class="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div>';return}conversation.forEach(m=>{const txt=typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(txt)add(txt,m.role==='user'?'user':'bot')})}
-async function generateChatTitle(){const item=chats.find(c=>c.id===currentChatId);if(!item||item.title!=='Новый чат')return;const first=conversation.find(m=>m.role==='user');const firstText=typeof first?.content==='string'?first.content:(first?.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(!firstText)return;try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Придумай короткий заголовок для этого диалога (2–6 слов). Не используй кавычки, точку и пояснения. Отрази главную тему запроса. Запрос: '+firstText.slice(0,1200)}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});const d=await r.json();if(r.ok&&d.reply){item.title=d.reply.trim().replace(/^["«]|["»]$/g,'').split(/\\n/)[0].slice(0,60)||'Новый чат';item.updatedAt=Date.now();saveChats();renderHistory()}}catch(e){}}
+async function generateChatTitle(){const item=chats.find(c=>c.id===currentChatId);if(!item||item.title!=='Новый чат')return;const first=conversation.find(m=>m.role==='user');const firstText=typeof first?.content==='string'?first.content:(first?.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(!firstText)return;try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Придумай короткий заголовок для этого диалога (2–6 слов). Не используй кавычки, точку и пояснения. Отрази главную тему запроса. Запрос: '+firstText.slice(0,1200)}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});const d=await r.json();if(r.ok&&d.reply){item.title=d.reply.trim().replace(/^["«]|["»]$/g,'') .split(/\n/)[0].slice(0,60)||'Новый чат';item.updatedAt=Date.now();saveChats();renderHistory()}}catch(e){}}
 const defaults={replyStyle:'balanced',allowSwears:true,theme:'dark',reasoningEffort:'medium',webSearch:false,speakReplies:false,memoryEnabled:false,agentMode:false};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('smartai-settings')||'{}')}}catch{}
@@ -202,7 +202,7 @@ document.getElementById('clearHistory').addEventListener('click',()=>{
 });
 document.getElementById('exportChat').addEventListener('click',()=>{
  const lines=conversation.map(m=>(m.role==='user'?'Вы':'Smart AI')+': '+(typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' [изображение] ')));
- const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smartai-chat.txt';a.click();URL.revokeObjectURL(url);
+ const blob=new Blob([lines.join('\n\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smartai-chat.txt';a.click();URL.revokeObjectURL(url);
 });
 applySettings();
 const updater=window.smartAIUpdater;
@@ -262,7 +262,8 @@ async function generateImage(prompt){
 }
 
 async function send(){
- const v=input.value.trim()+attachedTextFile;if((!v&&!selectedImage)||sendButton.disabled)return;\n if(imageGenerationMode){if(selectedImage){hint.textContent='Сначала убери прикреплённое фото: генерация пока работает по описанию.';return}return generateImage(v)}
+ const v=input.value.trim()+attachedTextFile;if((!v&&!selectedImage)||sendButton.disabled)return;
+ if(imageGenerationMode){if(selectedImage){hint.textContent='Сначала убери прикреплённое фото: генерация пока работает по описанию.';return}return generateImage(v)}
  const imageData=selectedImage;const messageText=v||(imageData?'Посмотри на это изображение и подробно опиши, что на нём.':'');
  const w=document.getElementById('welcome');if(w)w.remove();
  const bubble=add(messageText,'user');
