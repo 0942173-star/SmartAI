@@ -63,7 +63,7 @@ body:after{right:-22vmax;bottom:-25vmax;background:radial-gradient(circle,#315de
 .settingsGroup input{accent-color:#a45aff;width:20px;height:20px}
 .settingsAction{width:100%;padding:13px 14px;margin-top:9px;text-align:left;border:1px solid #594578;border-radius:11px;background:#29203d;color:#f5efff;font-size:14px;cursor:pointer;transition:transform .18s,background .18s}
 .settingsAction:hover{transform:translateY(-2px);background:#392751}.settingsAction.danger{border-color:#713e58;background:#38202f}.settingsAction.success{border-color:#34775d;background:#183a30}
-.updateStatus{color:#bdb0d3;font-size:13px;margin:4px 0 10px}
+.updateStatus{color:#bdb0d3;font-size:13px;margin:4px 0 10px}.releaseMeta{display:none;margin:8px 0 12px;padding:11px 12px;border:1px solid #51406d;border-radius:11px;background:#211a34;color:#e8ddff;font-size:12px;line-height:1.5}.releaseMeta strong{display:block;color:#fff;font-size:13px;margin-bottom:4px}.releaseMeta a{color:#bba4ff;text-decoration:none}.releaseMeta a:hover{text-decoration:underline}
 .settingsFooter{padding:12px 18px calc(12px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #34304a;color:#85809b;font-size:11px}
 body.no-motion *,body.no-motion *:before,body.no-motion *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 body.light .settingsScreen{background:rgba(244,245,251,.97);color:#202638}
@@ -165,7 +165,7 @@ body[data-wallpaper="nebula"] .spaceWallpaper{filter:none}
    <button class="settingsAction" id="exportChat">Экспортировать переписку</button>
    <button class="settingsAction danger" id="clearHistory">Очистить текущий чат</button>
   </section>
-  <section class="settingsGroup"><h3>Обновления</h3><div id="updateStatus" class="updateStatus">Проверяйте обновления Smart AI здесь.</div>
+  <section class="settingsGroup"><h3>Обновления</h3><div id="updateStatus" class="updateStatus">Проверяйте обновления Smart AI здесь.</div><div id="releaseMeta" class="releaseMeta" aria-live="polite"></div>
    <button class="settingsAction" id="checkUpdates">Проверить обновления</button>
    <button class="settingsAction success" id="downloadUpdate" style="display:none">Скачать обновление</button>
    <button class="settingsAction" id="installUpdate" style="display:none">Перезапустить и установить</button>
@@ -247,14 +247,29 @@ if(updater){
  const statusEl=document.getElementById('updateStatus');
  const downloadBtn=document.getElementById('downloadUpdate');
  const installBtn=document.getElementById('installUpdate');
- updater.onStatus(({status,message})=>{
+ const releaseMeta=document.getElementById('releaseMeta');
+ function showReleaseInfo(release){
+  if(!release||!release.version){releaseMeta.style.display='none';releaseMeta.textContent='';return}
+  const date=release.publishedAt?new Date(release.publishedAt):null;
+  const dateText=date&&!Number.isNaN(date.getTime())?new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeStyle:'short'}).format(date):'Дата публикации не указана';
+  releaseMeta.replaceChildren();
+  const title=document.createElement('strong');title.textContent='Версия '+release.version;
+  const dateLine=document.createElement('div');dateLine.textContent='Вышла: '+dateText;
+  releaseMeta.append(title,dateLine);
+  if(release.notes){const notes=document.createElement('div');notes.style.marginTop='6px';notes.textContent=release.notes.slice(0,700);releaseMeta.appendChild(notes)}
+  if(release.htmlUrl){const link=document.createElement('a');link.href=release.htmlUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть описание обновления на GitHub';link.style.display='inline-block';link.style.marginTop='7px';releaseMeta.appendChild(link)}
+  releaseMeta.style.display='block';
+ }
+ updater.onStatus(({status,message,release})=>{
   statusEl.textContent=message;
+  if(release)showReleaseInfo(release);
   downloadBtn.style.display=status==='available'?'block':'none';
   installBtn.style.display=status==='downloaded'?'block':'none';
  });
  document.getElementById('checkUpdates').addEventListener('click',async()=>{
   statusEl.textContent='Проверяем обновления…';
   const result=await updater.check();
+  if(result&&result.release)showReleaseInfo(result.release);
   if(result&&!result.ok)statusEl.textContent='Ошибка: '+result.message;
  });
  downloadBtn.addEventListener('click',async()=>{
@@ -263,6 +278,8 @@ if(updater){
   if(result&&!result.ok)statusEl.textContent='Ошибка: '+result.message;
  });
  installBtn.addEventListener('click',()=>updater.install());
+ // Check automatically when the desktop app opens so users see the latest release date.
+ setTimeout(()=>{if(document.visibilityState!=='hidden')updater.check().then(result=>{if(result&&result.release)showReleaseInfo(result.release)}).catch(()=>{})},1800);
 }
 const fileInput=document.getElementById('imageFile'),attachButton=document.getElementById('attach'),preview=document.getElementById('preview'),previewImage=document.getElementById('previewImage'),previewName=document.getElementById('previewName');
 let selectedImage=null;
