@@ -23,8 +23,8 @@ async function send(){
   pending.textContent=data.reply||'Сервер не вернул ответ.';
   hint.textContent='Ответы генерируются ИИ';
  }catch(error){
-  pending.textContent='Не удалось получить ответ: '+(error.message||'ошибка соединения')+'. Проверьте, что сервер Render запущен.';
-  hint.textContent='Проблема с подключением к серверу';
+  pending.textContent=error.message||'Не удалось связаться с сервером Smart AI. Проверьте подключение к интернету.';
+  hint.textContent='Не удалось получить ответ';
  }finally{sendButton.disabled=false;input.focus();chat.scrollTop=chat.scrollHeight}
 }
 sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
