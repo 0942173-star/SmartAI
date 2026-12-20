@@ -145,8 +145,8 @@ app.post("/api/chat", async (req, res) => {
       headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
       body: JSON.stringify({
         messages: [{ role: "system", content: effectiveSystemPrompt }, ...incoming],
-        max_tokens: 2200,
-        temperature: 0.35,
+        max_tokens: 3000,
+        temperature: 0.25,
         top_p: 0.9
       })
     });
