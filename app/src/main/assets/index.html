@@ -743,28 +743,39 @@ const fileInput=document.getElementById('imageFile'),attachButton=document.getEl
 let selectedImage=null;
 function scrollChat(){chat.scrollTo({top:chat.scrollHeight,behavior:settings.animations===false?'auto':'smooth'})}
 function renderClickableWords(element,text,messageIndex){
- element.replaceChildren();element.dataset.messageIndex=String(messageIndex);
- const parts=String(text||'').split(/([\\p{L}\\p{M}\\p{N}_'’\\-]+)/gu);
- parts.forEach(part=>{if(/^[\\p{L}\\p{M}\\p{N}_'’\\-]+$/u.test(part)){const word=document.createElement('span');word.className='clickable-word';word.textContent=part;word.title='Нажмите, чтобы проверить или исправить слово';element.appendChild(word)}else if(part)element.appendChild(document.createTextNode(part))});
+ element.replaceChildren();element.dataset.messageIndex=String(messageIndex);let position=0;
+ const parts=String(text||'').split(/([\p{L}\p{M}\p{N}_'’\-]+)/gu);
+ parts.forEach(part=>{if(/^[\p{L}\p{M}\p{N}_'’\-]+$/u.test(part)){const word=document.createElement('span');word.className='clickable-word';word.textContent=part;word.dataset.wordStart=String(position);word.title='Нажмите, чтобы проверить или исправить слово';element.appendChild(word)}else if(part)element.appendChild(document.createTextNode(part));position+=part.length});
+}
+function cleanVisibleReply(value){
+ return String(value||'')
+  .replace(/(?:^|\n)\s*(?:search web|search the web|browser search|tool call)\s*\.?\s*\{[^{}]{0,1200}\}/ig,'')
+  .replace(/(?:^|\n)\s*\{\s*["']?(?:query|top_n|source)["']?\s*:[\s\S]{0,700}?\}/ig,'')
+  .replace(/(?:^|\n)\s*(?:search web|search the web|browser search|tool call)\s*\.?\s*$/ig,'')
+  .trim();
 }
 function closeWordFixPopover(){document.querySelectorAll('.wordFixPopover').forEach(node=>node.remove())}
-async function requestWordCorrection(word,context,messageIndex,popover){
+async function requestWordCorrection(word,context,messageIndex,wordStart,popover){
  const action=popover.querySelector('[data-fix-action]');if(action){action.disabled=true;action.textContent='Проверяю слово…'}
  try{
   const history=conversation.slice(Math.max(0,messageIndex-8),messageIndex+1).map(item=>({role:item.role,content:typeof item.content==='string'?item.content:(item.content||[]).filter(part=>part.type==='text').map(part=>part.text).join(' ')}));
   const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[...history,{role:'user',content:'Проверь только выделенное слово в контексте фразы. Слово: «'+word+'». Контекст: «'+context.slice(0,700)+'». Если слово написано правильно и уместно, верни его без изменений. Если есть ошибка в написании или форме, верни правильный вариант с сохранением языка, регистра и грамматического контекста. Верни ТОЛЬКО одно исправленное слово, без кавычек и объяснений.'}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.reply)throw new Error(data.error||'Не удалось проверить слово.');
-  const suggestion=String(data.reply).trim().replace(/^[\\s"'«»`*]+|[\\s"'«»`*.,!?;:]+$/g,'').split(/\\s+/)[0];
+  const suggestion=String(data.reply).trim().replace(/^[\s"'«»*]+|[\s"'«»*.,!?;:]+$/g,'').split(/\s+/)[0];
   if(!suggestion)throw new Error('Не удалось получить вариант исправления.');
   popover.replaceChildren();const label=document.createElement('div');label.className='wordFixLabel';label.textContent=suggestion===word?'Похоже, слово написано правильно':'Предлагаемое исправление';popover.appendChild(label);
   const result=document.createElement('div');result.style.cssText='padding:7px 3px 3px;font-size:15px;font-weight:700';result.textContent=suggestion;popover.appendChild(result);
   if(suggestion!==word){const accept=document.createElement('button');accept.className='primary';accept.textContent='Заменить на «'+suggestion+'»';accept.addEventListener('click',()=>{
     const bubble=chat.querySelector('.msg.bot[data-message-index="'+messageIndex+'"]');
-    const target=bubble&&[...bubble.querySelectorAll('.clickable-word')].find(node=>node.textContent===word&&node.dataset.fixTarget==='true');
-    if(target){target.textContent=suggestion;target.dataset.fixTarget='false'}
-    const original=String(conversation[messageIndex]?.content||'');let replaced=false;
-    const updated=original.replace(/[\\p{L}\\p{M}\\p{N}_'’\\-]+/gu,token=>{if(!replaced&&token===word){replaced=true;return suggestion}return token});
-    if(replaced){conversation[messageIndex].content=updated;persistCurrent()}closeWordFixPopover();
+    const original=String(conversation[messageIndex]?.content||'');
+    if(bubble&&original.slice(wordStart,wordStart+word.length)===word){
+      const updated=original.slice(0,wordStart)+suggestion+original.slice(wordStart+word.length);
+      conversation[messageIndex].content=updated;
+      const sources=bubble.querySelector('.sourcesPanel');if(sources)sources.remove();
+      renderClickableWords(bubble,updated,messageIndex);if(sources)bubble.appendChild(sources);
+      persistCurrent();
+    }
+    closeWordFixPopover();
    });popover.appendChild(accept)}
   const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close);
  }catch(error){popover.replaceChildren();const message=document.createElement('div');message.textContent=error.message||'Не удалось проверить слово.';popover.appendChild(message);const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close)}
@@ -773,14 +784,15 @@ chat.addEventListener('click',event=>{
  const wordNode=event.target.closest('.clickable-word');if(!wordNode)return;
  const bubble=wordNode.closest('.msg.bot');if(!bubble)return;closeWordFixPopover();
  const messageIndex=Number(bubble.dataset.messageIndex);if(!Number.isInteger(messageIndex)||!conversation[messageIndex])return;
+ const word=wordNode.textContent,wordStart=Number(wordNode.dataset.wordStart);
  const popover=document.createElement('div');popover.className='wordFixPopover';
  const label=document.createElement('div');label.className='wordFixLabel';label.textContent='Проверка слова';popover.appendChild(label);
- const action=document.createElement('button');action.dataset.fixAction='true';action.className='primary';action.textContent='Проверить «'+wordNode.textContent+'»';popover.appendChild(action);
+ const action=document.createElement('button');action.dataset.fixAction='true';action.className='primary';action.textContent='Проверить «'+word+'»';popover.appendChild(action);
  const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close);
  const rect=wordNode.getBoundingClientRect();popover.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-312))+'px';popover.style.top=Math.max(12,Math.min(rect.bottom+7,window.innerHeight-150))+'px';
  document.body.appendChild(popover);
- const text=String(conversation[messageIndex].content||'');const offset=text.indexOf(wordNode.textContent);const context=text.slice(Math.max(0,offset-90),Math.min(text.length,offset+wordNode.textContent.length+90));
- wordNode.dataset.fixTarget='true';action.addEventListener('click',()=>requestWordCorrection(wordNode.textContent,context,messageIndex,popover));
+ const text=String(conversation[messageIndex].content||'');const context=text.slice(Math.max(0,wordStart-90),Math.min(text.length,wordStart+word.length+90));
+ action.addEventListener('click',()=>requestWordCorrection(word,context,messageIndex,wordStart,popover));
 });
 function add(text,cls,messageIndex){const d=document.createElement('div');d.className='msg '+cls;if(cls==='bot'&&Number.isInteger(messageIndex))renderClickableWords(d,text,messageIndex);else d.textContent=text;chat.appendChild(d);scrollChat();return d}
 async function revealReply(element,text){element.textContent='';const reduced=settings.animations===false||window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){element.textContent=text;scrollChat();return}const step=text.length>1800?24:text.length>700?14:7;for(let i=0;i<text.length;i+=step){element.textContent=text.slice(0,i+step);scrollChat();await new Promise(resolve=>setTimeout(resolve,12))}element.textContent=text;scrollChat()}
@@ -860,6 +872,8 @@ async function send(){
   }else{
    data=await response.json().catch(()=>({}));replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
   }
+  replyText=cleanVisibleReply(replyText);
+  if(!replyText)throw new Error('Не удалось сформировать чистый ответ. Попробуй повторить вопрос.');
   conversation.push({role:'assistant',content:replyText});
   renderClickableWords(pending,replyText,conversation.length-1);
   if(Array.isArray(data.searchResults)&&data.searchResults.length){
