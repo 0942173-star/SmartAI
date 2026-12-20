@@ -6,6 +6,7 @@ const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "app/src/main/assets/index.html"), "utf8");
 const downloadPage = fs.readFileSync(path.join(root, "app/src/main/assets/download.html"), "utf8");
 const server = fs.readFileSync(path.join(root, "server/index.js"), "utf8");
+const serviceWorker = fs.readFileSync(path.join(root, "app/src/main/assets/service-worker.js"), "utf8");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 function fail(message) {
