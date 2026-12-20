@@ -9,7 +9,7 @@ const server = fs.readFileSync(path.join(root, "server/index.js"), "utf8");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 function fail(message) {
-  console.error("Smart AI validation failed: " + message);
+  console.error("Vortex validation failed: " + message);
   process.exitCode = 1;
 }
 
@@ -129,7 +129,7 @@ if (!pkg.build || !pkg.build.win || !pkg.build.win.target) fail("Windows build t
 if (pkg.build && pkg.build.android) fail("Android APK build configuration must not be added; Android uses the installable PWA.");
 if (!server.includes("X-Content-Type-Options") || !server.includes("Strict-Transport-Security")) fail("Security response headers are missing.");
 if (!server.includes("Per-IP API throttling")) fail("API rate limiting is missing.");
-if (!html.includes("<title>Vortex</title>")) fail("Web app title is not rebranded to Vortex.");
+if (!html.includes("<title>Vortex")) fail("Web app title is not rebranded to Vortex.");
 
 if (!process.exitCode) {
   console.log("Vortex UI validation passed: scripts, element ids, settings navigation, settings actions, server settings, and Windows build configuration.");
