@@ -80,6 +80,16 @@ app.post("/api/chat", async (req, res) => {
       return res.status(503).json({ error: "Cloudflare ещё не подключён. Проверьте CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID в Render." });
     }
 
+    const userSettings = req.body?.settings && typeof req.body.settings === "object" ? req.body.settings : {};
+    const styleInstruction = userSettings.replyStyle === "short"
+      ? " Отвечай максимально кратко, без лишних пояснений."
+      : userSettings.replyStyle === "detailed"
+        ? " Отвечай подробно, раскрывай тему, добавляй примеры и пошаговые инструкции, когда это уместно."
+        : "";
+    const languageInstruction = userSettings.allowSwears === false
+      ? " Не используй ненормативную лексику, даже если пользователь матерится."
+      : " Не цензурируй обычную ненормативную лексику: если она уместна в контексте, можешь свободно её понимать и использовать. При этом соблюдай правила безопасности.";
+    const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
 
@@ -108,7 +118,7 @@ app.post("/api/chat", async (req, res) => {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
       body: JSON.stringify({
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...incoming],
+        messages: [{ role: "system", content: effectiveSystemPrompt }, ...incoming],
         max_tokens: 2200,
         temperature: 0.35,
         top_p: 0.9
