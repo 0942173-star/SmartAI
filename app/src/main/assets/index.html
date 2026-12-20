@@ -321,6 +321,7 @@ if(updater){
   statusEl.textContent=message;
   if(release)showReleaseInfo(release);
   downloadBtn.style.display=status==='available'?'block':'none';
+  if(status==='downloading')downloadBtn.style.display='none';
   installBtn.style.display=status==='downloaded'?'block':'none';
  });
  document.getElementById('checkUpdates').addEventListener('click',async()=>{
@@ -331,7 +332,9 @@ if(updater){
    const result=await updater.check();
    if(result&&result.release)showReleaseInfo(result.release);
    if(!result||!result.ok){statusEl.textContent='Ошибка проверки: '+(result&&result.message||'Нет ответа от службы обновлений');return}
-   if(result.available){statusEl.textContent='Доступна версия '+result.version+'. Нажми «Скачать обновление».';downloadBtn.style.display='block'}
+   if(result.available&&result.downloaded){statusEl.textContent='Обновление '+result.version+' уже скачано. Перезапусти Smart AI, когда будет удобно.';installBtn.style.display='block'}
+   else if(result.available&&result.downloading){statusEl.textContent='Найдено обновление '+result.version+'. Оно скачивается в фоне — можно продолжать работу.';downloadBtn.style.display='none'}
+   else if(result.available){statusEl.textContent='Доступна версия '+result.version+'.';downloadBtn.style.display='block'}
    else{statusEl.textContent='Установлена последняя версия Smart AI ('+(result.version||'неизвестно')+').'}
   }catch(error){statusEl.textContent='Ошибка проверки: '+(error&&error.message||String(error))}
  });
@@ -340,7 +343,8 @@ if(updater){
   try{
    const result=await updater.download();
    if(!result||!result.ok){statusEl.textContent='Ошибка скачивания: '+(result&&result.message||'Нет ответа от службы обновлений');return}
-   statusEl.textContent='Smart AI '+result.version+' скачан. Нажми «Перезапустить и установить».';
+   if(result.downloading){statusEl.textContent='Обновление скачивается в фоне. Можно продолжать пользоваться приложением.';downloadBtn.style.display='none';return}
+   statusEl.textContent='Smart AI '+result.version+' скачан. Перезапусти приложение, когда будет удобно.';
    downloadBtn.style.display='none';
    installBtn.style.display='block';
   }catch(error){statusEl.textContent='Ошибка скачивания: '+(error&&error.message||String(error))}
