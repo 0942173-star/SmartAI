@@ -111,9 +111,9 @@ function configureAutoUpdater() {
     const psQuote = value => "'" + String(value).replace(/'/g, "''") + "'";
     const script = [
       "$ErrorActionPreference = 'Stop'",
-      "$installer = ` + psQuote(installer) + `",
-      "$installDir = ` + psQuote(installDir) + `",
-      "$installedExe = ` + psQuote(installedExe) + `",
+      "$installer = " + psQuote(installer),
+      "$installDir = " + psQuote(installDir),
+      "$installedExe = " + psQuote(installedExe),
       "Start-Sleep -Seconds 2",
       "$arguments = '/S /D=\\"' + $installDir + '\\"'",
       "$process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
