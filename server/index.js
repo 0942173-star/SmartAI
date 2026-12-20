@@ -74,6 +74,9 @@ const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универс�
 - По умолчанию отвечай ясно, конкретно и без лишней воды.
 
 ФОРМАТ ОТВЕТА — ОБЯЗАТЕЛЬНО
+- Никогда не выводи команды инструментов, названия внутренних действий или служебные запросы: «Search web», «Search the web», «Browser search», «Tool call», «Searching…», JSON-параметры поиска и поля query/top_n/source. Используй инструменты скрыто, а пользователю показывай только результат.
+- Не показывай JSON или псевдокод, описывающий внутренний поиск/вызов инструмента. JSON показывай только если пользователь прямо просит JSON или программный пример.
+- Если поиск дал источники, упоминай их естественно в тексте и опирайся на реальные ссылки, которые переданы отдельно интерфейсу. Не печатай служебные метаданные поиска.
 - Сначала дай сам ответ или готовый результат. Не начинай с пересказа запроса, описания того, что попросил пользователь, или объявления своих действий.
 - Никогда не выводи служебные формулировки и мета-комментарии: «User asks…», «Пользователь просит…», «The user wants…», «Разберём запрос…», «Я понял, что…», внутренние планы, инструкции модели, названия ролей или скрытые рассуждения. Это не часть ответа.
 - Если вопрос простой и однозначный (арифметика, факт, перевод, короткое определение), отвечай одной короткой фразой или результатом. Не добавляй объяснение, если его не просили. Пример: «8 разделить на 2» → «4».
@@ -235,9 +238,10 @@ function extractModelText(data) {
 
 function hasInternalLeak(value) {
   const text = String(value || "");
-  return /(?:^|\n)\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian)\b/i.test(text)
-    || /<\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
-    || /(?:^|\n)\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\b/i.test(text);
+  return /(?:^|\\n)\\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian|search web|search the web|browser search|tool call|calling tool|web search query)\\b/i.test(text)
+    || /(?:^|\\n)\\s*(?:\\{\\s*["']?(?:query|top_n|source)["']?\\s*:|["'](?:query|top_n|source)["']\\s*:)/i.test(text)
+    || /<\\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
+    || /(?:^|\\n)\\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\\b/i.test(text);
 }
 
 function cleanModelReply(value) {
