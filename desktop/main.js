@@ -103,8 +103,25 @@ function configureAutoUpdater() {
   ipcMain.handle("smartai:install-update", () => {
     if (!downloadedInstaller) return { ok: false, message: "Сначала скачайте обновление." };
     const installer = downloadedInstaller;
-    sendUpdateStatus("installing", "Запускаем установщик Smart AI…");
-    const child = execFile(installer, [], { detached: true, windowsHide: false, stdio: "ignore" });
+    // Install into the exact directory of the currently running app. Without /D,
+    // NSIS may offer its default path and leave another older copy untouched.
+    const installDir = path.dirname(process.execPath);
+    const installedExe = path.join(installDir, "Smart AI.exe");
+    sendUpdateStatus("installing", "Закрываем Smart AI и устанавливаем обновление в текущую папку…");
+    const script = [
+      "$installer = $args[0]",
+      "$installDir = $args[1]",
+      "$installedExe = $args[2]",
+      "Start-Sleep -Seconds 2",
+      "$process = Start-Process -FilePath $installer -ArgumentList @('/S', \"/D=$installDir\") -Wait -PassThru",
+      "if ($process.ExitCode -ne 0) { exit $process.ExitCode }",
+      "if (Test-Path -LiteralPath $installedExe) { Start-Process -FilePath $installedExe }"
+    ].join("; ");
+    const child = execFile("powershell.exe", [
+      "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+      "-ExecutionPolicy", "Bypass", "-Command", script,
+      installer, installDir, installedExe
+    ], { detached: true, windowsHide: true, stdio: "ignore" });
     child.unref();
     app.quit();
     return { ok: true };
