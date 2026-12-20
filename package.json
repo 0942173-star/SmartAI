@@ -14,7 +14,7 @@
     "electron-builder": "26.0.12"
   },
   "build": {
-    "appId": "com.vortex.ai",
+    "appId": "com.smartai.desktop",
     "productName": "Vortex",
     "directories": {
       "output": "release"
@@ -39,7 +39,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "allowElevation": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "${productName}.Setup.${version}.${ext}"
     }
   },
   "dependencies": {
