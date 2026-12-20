@@ -23,7 +23,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     // Trim accidental spaces/newlines copied along with the secret.
-    const groqApiKey = process.env.GROQ_API_KEY?.trim();
+    const groqApiKey = process.env.GROQ_API_KEY?.replace(/^\uFEFF/, "").trim().replace(/^["\']|["\']$/g, "").replace(/\s+/g, "");
     if (!groqApiKey) {
       return res.status(503).json({
         error: "Бесплатный ИИ ещё не подключён. Добавьте GROQ_API_KEY в переменные окружения Render."
@@ -59,7 +59,7 @@ app.post("/api/chat", async (req, res) => {
 
     if (error?.status === 401) {
       return res.status(503).json({
-        error: "Groq отклонил ключ (401). Проверьте, что в Render сохранён действующий ключ из Groq Console, без кавычек и пробелов."
+        error: "Groq вернул 401: ключ недействителен или отозван. Создайте новый API-ключ в Groq Console и замените значение GROQ_API_KEY в Render. Не используйте ключ OpenAI."
       });
     }
     if (error?.status === 429) {
