@@ -160,6 +160,7 @@ let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('smartai-settings')||'{}')}}catch{}
 const settingIds=['replyStyle','allowSwears','reasoningEffort','webSearch','theme','fontSize','chatWidth','animations','enterToSend','speakReplies','memoryEnabled','agentMode'];
 function applySettings(){
+ document.getElementById('agentModeButton')?.classList.toggle('active',!!settings.agentMode);
  const notes=document.getElementById('memoryNotes');if(notes)notes.value=localStorage.getItem('smartai-memory-notes')||settings.memoryNotes||'';
  document.body.classList.toggle('light',settings.theme==='light');
  document.body.classList.toggle('no-motion',settings.animations===false);
