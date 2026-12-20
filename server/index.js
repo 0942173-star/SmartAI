@@ -8,6 +8,7 @@ app.set("trust proxy", 1);
 // Baseline browser security headers. CSP is deferred because the client uses inline scripts/styles.
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), geolocation=(), payment=(), usb=()");
@@ -21,6 +22,7 @@ app.use((req, res, next) => {
 const allowedOrigins = new Set(["https://smartai-ttg2.onrender.com", "null"]);
 app.use((req, res, next) => {
   const origin = req.get("origin");
+  if (origin && !allowedOrigins.has(origin)) return res.status(403).json({ error: "Origin is not allowed." });
   if (origin && allowedOrigins.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
@@ -42,8 +44,13 @@ app.use("/api", (req, res, next) => {
   let bucket = apiRateBuckets.get(key);
   if (!bucket || now - bucket.startedAt >= 60000) bucket = { startedAt: now, count: 0 };
   bucket.count += 1;
+  if (!apiRateBuckets.has(key) && apiRateBuckets.size >= 5000) {
+    for (const [ip, entry] of apiRateBuckets) {
+      if (now - entry.startedAt >= 60000) apiRateBuckets.delete(ip);
+    }
+    if (apiRateBuckets.size >= 5000) apiRateBuckets.delete(apiRateBuckets.keys().next().value);
+  }
   apiRateBuckets.set(key, bucket);
-  if (apiRateBuckets.size > 5000) for (const [ip, entry] of apiRateBuckets) if (now - entry.startedAt >= 60000) apiRateBuckets.delete(ip);
   if (bucket.count > 30) return res.status(429).json({ error: "Слишком много запросов. Подождите минуту и попробуйте снова." });
   next();
 });
