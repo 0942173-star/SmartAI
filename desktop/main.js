@@ -24,7 +24,9 @@ function sendUpdateStatus(status, message, release = null) {
 
 async function githubJson(url) {
   const response = await fetch(url, {
-    headers: API_HEADERS,
+    headers: { ...API_HEADERS, "Cache-Control": "no-cache", Pragma: "no-cache" },
+    cache: "no-store",
+    redirect: "follow",
     signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) {
@@ -58,7 +60,7 @@ async function checkActionsUpdate() {
 
   try {
     sendUpdateStatus("checking", `Проверяем GitHub Releases… Текущая версия: ${app.getVersion()}.`);
-    const releases = await githubJson(`${API}/repos/${REPO}/releases?per_page=100`);
+    const releases = await githubJson(`${API}/repos/${REPO}/releases?per_page=100&smartai_check=${Date.now()}`);
     if (!Array.isArray(releases)) throw new Error("GitHub вернул неожиданный список релизов.");
 
     const candidates = releases
