@@ -2,20 +2,35 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Smart AI</title>
 <style>
-:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#647bff,#9d5cff);display:grid;place-items:center;font-weight:bold}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.45;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.entry button:disabled{opacity:.55}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}
+:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#647bff,#9d5cff);display:grid;place-items:center;font-weight:bold}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.45;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.entry button:disabled{opacity:.55}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}.attach{border:0;border-radius:12px;background:#343d52;color:#dce3f4;font-size:20px;width:43px;flex:0 0 43px}.preview{display:none;align-items:center;gap:9px;padding:8px 12px;margin-bottom:8px;background:#202635;border-radius:12px;color:#cbd5e8;font-size:12px}.preview img{width:48px;height:48px;object-fit:cover;border-radius:8px}.preview button{margin-left:auto;border:0;background:transparent;color:#fff;font-size:20px}
 </style></head><body>
 <header class="top"><div class="logo">AI</div><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div></header>
 <main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div></main>
-<footer class="bottom"><div class="entry"><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Подключение к ИИ-серверу</div></footer>
+<footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer>
 <script>
 const API_URL = "https://smartai-ttg2.onrender.com/api/chat";
 const chat=document.getElementById('chat'),input=document.getElementById('prompt'),sendButton=document.getElementById('send'),hint=document.getElementById('hint');
 const conversation=[];
+const fileInput=document.getElementById('imageFile'),attachButton=document.getElementById('attach'),preview=document.getElementById('preview'),previewImage=document.getElementById('previewImage'),previewName=document.getElementById('previewName');
+let selectedImage=null;
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function clearImage(){selectedImage=null;fileInput.value='';preview.style.display='none';previewImage.removeAttribute('src')}
+attachButton.addEventListener('click',()=>fileInput.click());
+document.getElementById('removeImage').addEventListener('click',clearImage);
+fileInput.addEventListener('change',()=>{
+ const file=fileInput.files&&fileInput.files[0];if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)){hint.textContent='Выбери JPG, PNG или WebP';clearImage();return}
+ if(file.size>5*1024*1024){hint.textContent='Фото должно быть меньше 5 МБ';clearImage();return}
+ const reader=new FileReader();reader.onload=()=>{selectedImage=reader.result;previewImage.src=selectedImage;previewName.textContent=file.name;preview.style.display='flex';hint.textContent='Фото готово к отправке'};reader.onerror=()=>{hint.textContent='Не удалось прочитать изображение'};reader.readAsDataURL(file);
+});
 async function send(){
- const v=input.value.trim();if(!v||sendButton.disabled)return;
+ const v=input.value.trim();if((!v&&!selectedImage)||sendButton.disabled)return;
+ const imageData=selectedImage;const messageText=v||(imageData?'Посмотри на это изображение и подробно опиши, что на нём.':'');
  const w=document.getElementById('welcome');if(w)w.remove();
- add(v,'user');conversation.push({role:'user',content:v});input.value='';sendButton.disabled=true;hint.textContent='Smart AI думает…';
+ const bubble=add(messageText,'user');
+ if(imageData){const img=document.createElement('img');img.src=imageData;img.alt='Отправленное изображение';img.style.cssText='display:block;max-width:220px;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px';bubble.appendChild(img)}
+ const content=imageData?[{type:'text',text:messageText},{type:'image_url',image_url:{url:imageData}}]:messageText;
+ conversation.push({role:'user',content});input.value='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
  const pending=add('Готовлю ответ…','bot');
  try{
   const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-20)})});
@@ -23,11 +38,9 @@ async function send(){
   if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
   pending.textContent=data.reply||'Сервер не вернул ответ.';
   conversation.push({role:'assistant',content:pending.textContent});
-  hint.textContent='Умная модель: Llama 3.3 70B';
- }catch(error){
-  pending.textContent=error.message||'Не удалось связаться с сервером Smart AI. Проверьте подключение к интернету.';
-  hint.textContent='Не удалось получить ответ';
- }finally{sendButton.disabled=false;input.focus();chat.scrollTop=chat.scrollHeight}
+  hint.textContent=data.model&&data.model.includes('vision')?'Изображение проанализировано':'Smart AI готов к следующему вопросу';
+ }catch(error){pending.textContent=error.message||'Не удалось связаться с сервером Smart AI.';hint.textContent='Не удалось получить ответ'}
+ finally{sendButton.disabled=false;attachButton.disabled=false;input.focus();chat.scrollTop=chat.scrollHeight}
 }
 sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 </script></body></html>
