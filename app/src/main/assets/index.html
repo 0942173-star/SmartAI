@@ -10,18 +10,20 @@
 <script>
 const API_URL = "https://smartai-ttg2.onrender.com/api/chat";
 const chat=document.getElementById('chat'),input=document.getElementById('prompt'),sendButton=document.getElementById('send'),hint=document.getElementById('hint');
+const conversation=[];
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
 async function send(){
  const v=input.value.trim();if(!v||sendButton.disabled)return;
  const w=document.getElementById('welcome');if(w)w.remove();
- add(v,'user');input.value='';sendButton.disabled=true;hint.textContent='Smart AI думает…';
+ add(v,'user');conversation.push({role:'user',content:v});input.value='';sendButton.disabled=true;hint.textContent='Smart AI думает…';
  const pending=add('Готовлю ответ…','bot');
  try{
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:v})});
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-20)})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
   pending.textContent=data.reply||'Сервер не вернул ответ.';
-  hint.textContent='Ответы генерируются ИИ';
+  conversation.push({role:'assistant',content:pending.textContent});
+  hint.textContent='Умная модель: Llama 3.3 70B';
  }catch(error){
   pending.textContent=error.message||'Не удалось связаться с сервером Smart AI. Проверьте подключение к интернету.';
   hint.textContent='Не удалось получить ответ';
