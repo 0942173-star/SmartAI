@@ -2,14 +2,30 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Smart AI</title>
 <style>
-:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#647bff,#9d5cff);display:grid;place-items:center;font-weight:bold}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.45;font-size:15px;white-space:pre-wrap}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}
+:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#647bff,#9d5cff);display:grid;place-items:center;font-weight:bold}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.45;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.entry button:disabled{opacity:.55}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}
 </style></head><body>
-<header class="top"><div class="logo">AI</div><div><div class="brand">Smart AI</div><div class="sub">Ваш умный помощник</div></div></header>
-<main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и мы начнём разговор.</div></main>
-<footer class="bottom"><div class="entry"><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><button id="send" aria-label="Отправить">➤</button></div><div class="hint">Демонстрационная версия · ответы пока тестовые</div></footer>
+<header class="top"><div class="logo">AI</div><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div></header>
+<main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div></main>
+<footer class="bottom"><div class="entry"><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Подключение к ИИ-серверу</div></footer>
 <script>
-const chat=document.getElementById('chat'),input=document.getElementById('prompt');
-function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
-function send(){const v=input.value.trim();if(!v)return;const w=document.getElementById('welcome');if(w)w.remove();add(v,'user');input.value='';setTimeout(()=>add('Спасибо за сообщение! Это тестовая версия Smart AI. Для настоящих ответов ИИ потребуется подключить серверную модель.','bot'),450)}
-document.getElementById('send').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+const API_URL = "https://smartai-ttg2.onrender.com/api/chat";
+const chat=document.getElementById('chat'),input=document.getElementById('prompt'),sendButton=document.getElementById('send'),hint=document.getElementById('hint');
+function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+async function send(){
+ const v=input.value.trim();if(!v||sendButton.disabled)return;
+ const w=document.getElementById('welcome');if(w)w.remove();
+ add(v,'user');input.value='';sendButton.disabled=true;hint.textContent='Smart AI думает…';
+ const pending=add('Готовлю ответ…','bot');
+ try{
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:v})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
+  pending.textContent=data.reply||'Сервер не вернул ответ.';
+  hint.textContent='Ответы генерируются ИИ';
+ }catch(error){
+  pending.textContent='Не удалось получить ответ: '+(error.message||'ошибка соединения')+'. Проверьте, что сервер Render запущен.';
+  hint.textContent='Проблема с подключением к серверу';
+ }finally{sendButton.disabled=false;input.focus();chat.scrollTop=chat.scrollHeight}
+}
+sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 </script></body></html>
