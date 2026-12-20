@@ -1,5 +1,4 @@
 const express = require("express");
-const OpenAI = require("openai");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -11,9 +10,18 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get("/health", (_req, res) =>
-  res.json({ ok: true, service: "Smart AI", provider: "Groq" })
-);
+const cleanEnv = (value) => typeof value === "string"
+  ? value.replace(/^\\uFEFF/, "").trim().replace(/^["']|["']$/g, "")
+  : "";
+
+app.get("/health", (_req, res) => {
+  res.json({
+    ok: true,
+    service: "Smart AI",
+    provider: "Cloudflare Workers AI",
+    configured: Boolean(cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))
+  });
+});
 
 app.post("/api/chat", async (req, res) => {
   try {
@@ -22,52 +30,64 @@ app.post("/api/chat", async (req, res) => {
       return res.status(400).json({ error: "Сообщение пустое или слишком длинное." });
     }
 
-    // Trim accidental spaces/newlines copied along with the secret.
-    const groqApiKey = process.env.GROQ_API_KEY?.replace(/^\uFEFF/, "").trim().replace(/^["\']|["\']$/g, "").replace(/\s+/g, "");
-    if (!groqApiKey) {
+    const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
+    const accountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
+    if (!apiToken || !accountId) {
       return res.status(503).json({
-        error: "Бесплатный ИИ ещё не подключён. Добавьте GROQ_API_KEY в переменные окружения Render."
+        error: "Cloudflare ещё не подключён. Добавьте CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID в переменные Render."
       });
     }
 
-    const client = new OpenAI({
-      apiKey: groqApiKey,
-      baseURL: "https://api.groq.com/openai/v1"
+    const model = cleanEnv(process.env.CLOUDFLARE_MODEL) || "@cf/meta/llama-3.1-8b-instruct";
+    const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model.split("/").map(encodeURIComponent).join("/")}`;
+
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: [
+          {
+            role: "system",
+            content: "Ты Smart AI — полезный, точный и дружелюбный ИИ-помощник. Отвечай на языке пользователя."
+          },
+          { role: "user", content: message }
+        ],
+        max_tokens: 1200
+      })
     });
 
-    const response = await client.chat.completions.create({
-      model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b",
-      messages: [
-        {
-          role: "system",
-          content: "Ты Smart AI — полезный, точный и дружелюбный ИИ-помощник. Отвечай на языке пользователя."
-        },
-        { role: "user", content: message }
-      ],
-      max_tokens: 1200
-    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok || data.success === false) {
+      const detail = data.errors?.map((item) => item.message).filter(Boolean).join("; ") || "Неизвестная ошибка Cloudflare";
+      console.error("Cloudflare Workers AI request failed:", { status: upstream.status, detail });
+      if (upstream.status === 401 || upstream.status === 403) {
+        return res.status(503).json({
+          error: "Cloudflare отклонил токен. Проверьте CLOUDFLARE_API_TOKEN и разрешения Workers AI Read и Workers AI Edit."
+        });
+      }
+      if (upstream.status === 429) {
+        return res.status(429).json({ error: "Лимит запросов Cloudflare AI временно исчерпан. Попробуйте позже." });
+      }
+      return res.status(502).json({ error: `Cloudflare AI временно недоступен: ${detail}` });
+    }
 
-    const reply = response.choices?.[0]?.message?.content;
-    res.json({ reply: reply || "Не удалось получить текстовый ответ." });
+    const reply = data.result?.response
+      || data.result?.choices?.[0]?.message?.content
+      || data.result?.output_text;
+    if (!reply) {
+      console.error("Cloudflare returned an unexpected response format.");
+      return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
+    }
+
+    return res.json({ reply });
   } catch (error) {
-    // Never log the API key or request headers.
     console.error("Smart AI request failed:", {
-      status: error?.status || null,
-      code: error?.code || null,
       message: error?.message || "Unknown error"
     });
-
-    if (error?.status === 401) {
-      return res.status(503).json({
-        error: "Groq вернул 401: ключ недействителен или отозван. Создайте новый API-ключ в Groq Console и замените значение GROQ_API_KEY в Render. Не используйте ключ OpenAI."
-      });
-    }
-    if (error?.status === 429) {
-      return res.status(429).json({
-        error: "Бесплатный лимит запросов ИИ временно исчерпан. Попробуйте позже."
-      });
-    }
-    res.status(502).json({ error: "Бесплатный ИИ-сервис временно недоступен. Попробуйте позже." });
+    return res.status(502).json({ error: "Не удалось связаться с Cloudflare AI. Попробуйте позже." });
   }
 });
 
