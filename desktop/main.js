@@ -115,7 +115,7 @@ function configureAutoUpdater() {
       "$installDir = " + psQuote(installDir),
       "$installedExe = " + psQuote(installedExe),
       "Start-Sleep -Seconds 2",
-      "$arguments = '/S /D=\\"' + $installDir + '\\"'",
+      "$arguments = '/S /D=\"' + $installDir + '\"'",
       "$process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
       "if ($process.ExitCode -ne 0) { exit $process.ExitCode }",
       "if (-not (Test-Path -LiteralPath $installedExe)) { exit 20 }",
