@@ -61,8 +61,11 @@ const serverQualityChecks = [
   ["OpenAI Responses API primary provider", "api.openai.com/v1/responses"],
   ["OpenAI API key configuration", "OPENAI_API_KEY"],
   ["OpenAI image input conversion", "input_image"],
-  ["Cloudflare fallback provider", "falling back to Cloudflare"]
+  ["Cloudflare fallback provider", "falling back to Cloudflare"],
   ["adaptive reasoning implementation", "function estimateReasoningEffort"],
+  ["strong-model task completion rubric", "СТАНДАРТ РАБОТЫ СИЛЬНОЙ МОДЕЛИ"],
+  ["adaptive output token budget", "outputTokenBudget"],
+  ["OpenAI vision bypasses Cloudflare license gate", "containsImage && !openaiApiKey && !visionLicenseAccepted"],
   ["complexity-based reasoning escalation", "const veryComplex"],
   ["evidence and uncertainty quality guidance", "Разделяй факты, выводы и предположения"],
   ["DuckDuckGo and Bing search fallback", "www.bing.com/search?format=rss"],
