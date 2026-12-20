@@ -1,7 +1,7 @@
 {
-  "name": "Smart AI",
-  "short_name": "Smart AI",
-  "description": "Умный ИИ-помощник",
+  "name": "Vortex",
+  "short_name": "Vortex",
+  "description": "ИИ-помощник Vortex",
   "lang": "ru",
   "start_url": "/",
   "scope": "/",
