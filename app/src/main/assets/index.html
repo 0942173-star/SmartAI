@@ -786,13 +786,12 @@ chat.addEventListener('click',event=>{
  const messageIndex=Number(bubble.dataset.messageIndex);if(!Number.isInteger(messageIndex)||!conversation[messageIndex])return;
  const word=wordNode.textContent,wordStart=Number(wordNode.dataset.wordStart);
  const popover=document.createElement('div');popover.className='wordFixPopover';
- const label=document.createElement('div');label.className='wordFixLabel';label.textContent='Проверка слова';popover.appendChild(label);
- const action=document.createElement('button');action.dataset.fixAction='true';action.className='primary';action.textContent='Проверить «'+word+'»';popover.appendChild(action);
- const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close);
+ const label=document.createElement('div');label.className='wordFixLabel';label.textContent='Проверяю слово…';popover.appendChild(label);
+ const close=document.createElement('button');close.textContent='Отмена';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close);
  const rect=wordNode.getBoundingClientRect();popover.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-312))+'px';popover.style.top=Math.max(12,Math.min(rect.bottom+7,window.innerHeight-150))+'px';
  document.body.appendChild(popover);
  const text=String(conversation[messageIndex].content||'');const context=text.slice(Math.max(0,wordStart-90),Math.min(text.length,wordStart+word.length+90));
- action.addEventListener('click',()=>requestWordCorrection(word,context,messageIndex,wordStart,popover));
+ requestWordCorrection(word,context,messageIndex,wordStart,popover);
 });
 function add(text,cls,messageIndex){const d=document.createElement('div');d.className='msg '+cls;if(cls==='bot'&&Number.isInteger(messageIndex))renderClickableWords(d,text,messageIndex);else d.textContent=text;chat.appendChild(d);scrollChat();return d}
 async function revealReply(element,text){element.textContent='';const reduced=settings.animations===false||window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){element.textContent=text;scrollChat();return}const step=text.length>1800?24:text.length>700?14:7;for(let i=0;i<text.length;i+=step){element.textContent=text.slice(0,i+step);scrollChat();await new Promise(resolve=>setTimeout(resolve,12))}element.textContent=text;scrollChat()}
