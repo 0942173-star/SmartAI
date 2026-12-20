@@ -6,12 +6,13 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis portable --publish never",
+    "build:win": "electron-builder --win nsis --publish always",
     "start:server": "node server/index.js"
   },
   "devDependencies": {
     "electron": "34.2.0",
-    "electron-builder": "26.0.12"
+    "electron-builder": "26.0.12",
+    "electron-updater": "^6.6.2"
   },
   "build": {
     "appId": "com.smartai.desktop",
@@ -22,7 +23,8 @@
     "files": [
       "desktop/**/*",
       "app/src/main/assets/index.html",
-      "package.json"
+      "package.json",
+      "desktop/preload.js"
     ],
     "win": {
       "target": [
@@ -33,8 +35,17 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
-    }
+      "createDesktopShortcut": true,
+      "allowElevation": true,
+      "perMachine": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "0942173-star",
+        "repo": "SmartAI"
+      }
+    ]
   },
   "dependencies": {
     "express": "^4.21.2",
