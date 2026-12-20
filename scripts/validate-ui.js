@@ -137,3 +137,14 @@ if (!html.includes("<title>Vortex") || html.includes("SMART AI · DESKTOP")) fai
 if (!process.exitCode) {
   console.log("Vortex UI validation passed: scripts, element ids, settings navigation, settings actions, server settings, and Windows build configuration.");
 }
+
+const mobileUpdateChecks = [
+  ["Mobile PWA update notice", html.includes("vortex-update-notice")],
+  ["Manual service worker activation", html.includes("VORTEX_SKIP_WAITING") && serviceWorker.includes("VORTEX_SKIP_WAITING")],
+  ["PWA cache versioned", serviceWorker.includes("vortex-shell-v1.4.0")],
+  ["Update checks bypass HTTP cache", html.includes('updateViaCache:"none"')],
+  ["Periodic PWA update check", html.includes("60*60*1000")]
+];
+for (const [name, ok] of mobileUpdateChecks) {
+  if (!ok) { console.error("Vortex validation failed: " + name); process.exitCode = 1; }
+}
