@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Smart AI</title><link rel="icon" type="image/svg+xml" href="./smartai-icon.svg"><link rel="apple-touch-icon" href="./smartai-icon.svg">
 <style>
-:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 0 18px #8b35ed66}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.45;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.entry button:disabled{opacity:.55}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}.attach{border:0;border-radius:12px;background:#343d52;color:#dce3f4;font-size:20px;width:43px;flex:0 0 43px}.preview{display:none;align-items:center;gap:9px;padding:8px 12px;margin-bottom:8px;background:#202635;border-radius:12px;color:#cbd5e8;font-size:12px}.preview img{width:48px;height:48px;object-fit:cover;border-radius:8px}.preview button{margin-left:auto;border:0;background:transparent;color:#fff;font-size:20px}
+:root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 0 18px #8b35ed66}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:var(--message-width,88%);padding:13px 15px;border-radius:17px;line-height:1.45;font-size:var(--message-font,15px);white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.entry button:disabled{opacity:.55}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}.attach{border:0;border-radius:12px;background:#343d52;color:#dce3f4;font-size:20px;width:43px;flex:0 0 43px}.preview{display:none;align-items:center;gap:9px;padding:8px 12px;margin-bottom:8px;background:#202635;border-radius:12px;color:#cbd5e8;font-size:12px}.preview img{width:48px;height:48px;object-fit:cover;border-radius:8px}.preview button{margin-left:auto;border:0;background:transparent;color:#fff;font-size:20px}
 .top{position:relative}.settingsBtn{margin-left:auto;border:1px solid #343e52;background:#242b3a;color:#eaf0ff;border-radius:11px;padding:9px 12px;font-size:18px;cursor:pointer}.settingsPanel{display:none;position:absolute;z-index:5;right:12px;top:66px;width:min(310px,calc(100vw - 24px));padding:16px;background:#202635;border:1px solid #3a455b;border-radius:16px;box-shadow:0 12px 35px #0008}.settingsPanel.open{display:block}.settingsPanel h3{margin:0 0 14px;font-size:17px}.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:13px 0;font-size:14px;color:#dce3f4}.setting select{max-width:145px;background:#151a25;color:#fff;border:1px solid #46516a;border-radius:8px;padding:8px}.setting input{accent-color:#6879ff;width:18px;height:18px}.settingsClose{width:100%;padding:10px;border:0;border-radius:10px;background:#596cf5;color:#fff;margin-top:8px;font-weight:bold}.light{background:#f2f4fa!important;color:#202638!important}.light .top,.light .bottom{background:#fff!important;border-color:#d9deea!important}.light .msg.bot,.light .settingsPanel{background:#e4e9f4!important;color:#202638!important}.light .entry{background:#edf0f7!important;border-color:#d1d8e6!important}.light .entry input{color:#202638!important}.light .welcome b{color:#202638!important}
 /* Motion design: animated ambient background, smooth panels and message transitions */
 html{scroll-behavior:smooth}
@@ -44,8 +44,66 @@ body:after{right:-22vmax;bottom:-25vmax;background:radial-gradient(circle,#315de
 .light{background:linear-gradient(135deg,#f4f0ff,#edf2ff 55%,#f8efff)!important}
 .light:before{opacity:.13}.light:after{opacity:.12}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Full-page settings tab */
+.settingsScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:rgba(12,11,24,.96);backdrop-filter:blur(24px);opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.settingsScreen.active{opacity:1;visibility:visible;transform:translateY(0)}
+.settingsHeader{display:flex;align-items:center;gap:14px;padding:22px max(18px,env(safe-area-inset-left));border-bottom:1px solid #34304a}
+.settingsHeader h2{font-size:23px;margin:0}.settingsHeader p{margin:4px 0 0;color:#aab4c8;font-size:13px}
+.backBtn{width:42px;height:42px;border:1px solid #51406d;border-radius:13px;background:#211a34;color:#fff;font-size:24px;cursor:pointer;transition:transform .2s,background .2s}
+.backBtn:hover{transform:translateX(-3px);background:#39245a}
+.settingsScroll{width:min(760px,100%);margin:0 auto;padding:20px 18px 36px;overflow:auto;overscroll-behavior:contain;scroll-behavior:smooth;flex:1}
+.settingsGroup{padding:18px;margin:0 0 16px;border:1px solid #39304f;border-radius:18px;background:linear-gradient(145deg,rgba(39,31,60,.78),rgba(23,24,43,.8));box-shadow:0 12px 30px #0002;animation:groupRise .45s both}
+.settingsGroup:nth-child(2){animation-delay:.06s}.settingsGroup:nth-child(3){animation-delay:.12s}.settingsGroup:nth-child(4){animation-delay:.18s}
+@keyframes groupRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.settingsGroup h3{margin:0 0 12px;color:#cdaaff;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.settingsGroup .setting{min-height:48px;margin:0;padding:10px 0;border-bottom:1px solid #ffffff12}
+.settingsGroup .setting:last-child{border-bottom:0}
+.settingsGroup select{max-width:48%;background:#151321;color:#fff;border:1px solid #51436b;border-radius:10px;padding:9px}
+.settingsGroup input{accent-color:#a45aff;width:20px;height:20px}
+.settingsAction{width:100%;padding:13px 14px;margin-top:9px;text-align:left;border:1px solid #594578;border-radius:11px;background:#29203d;color:#f5efff;font-size:14px;cursor:pointer;transition:transform .18s,background .18s}
+.settingsAction:hover{transform:translateY(-2px);background:#392751}.settingsAction.danger{border-color:#713e58;background:#38202f}.settingsAction.success{border-color:#34775d;background:#183a30}
+.updateStatus{color:#bdb0d3;font-size:13px;margin:4px 0 10px}
+.settingsFooter{padding:12px 18px calc(12px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #34304a;color:#85809b;font-size:11px}
+body.no-motion *,body.no-motion *:before,body.no-motion *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.light .settingsScreen{background:rgba(244,245,251,.97);color:#202638}
+body.light .settingsGroup{background:#fff;border-color:#dce0eb;box-shadow:0 8px 24px #29304a12}
+body.light .settingsGroup .setting{color:#293247;border-color:#e9ebf2}
+body.light .settingsGroup select{background:#f1f3f9;color:#202638;border-color:#d4d9e6}
+body.light .settingsAction{background:#eef0fa;color:#202638;border-color:#d6dbea}
+body.light .settingsHeader,body.light .settingsFooter{border-color:#dce0eb}
+body.light .settingsHeader p,body.light .updateStatus{color:#68738a}
+@media(max-width:520px){.settingsHeader{padding-top:calc(16px + env(safe-area-inset-top))}.settingsScroll{padding:14px 12px 28px}.settingsGroup{padding:14px}.settingsGroup .setting{font-size:13px}.settingsGroup select{max-width:52%}}
 </style></head><body>
-<header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">⚙</button><section class="settingsPanel" id="settingsPanel"><h3>Настройки Smart AI</h3><label class="setting">Стиль ответов<select id="replyStyle"><option value="balanced">Обычный</option><option value="short">Краткий</option><option value="detailed">Подробный</option></select></label><label class="setting">Мат в ответах<input id="allowSwears" type="checkbox" checked></label><label class="setting">Уровень размышления<select id="reasoningEffort"><option value="low">Быстро</option><option value="medium" selected>Обычный</option><option value="high">Глубокий</option></select></label><label class="setting">Поиск в интернете<input id="webSearch" type="checkbox"></label><label class="setting">Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label><div class="setting" style="display:block"><div id="updateStatus" style="color:#aab4c8;margin-bottom:9px">Проверяйте обновления Smart AI здесь.</div><button class="settingsClose" id="checkUpdates">Проверить обновления</button><button class="settingsClose" id="downloadUpdate" style="display:none;background:#278b62">Скачать обновление</button><button class="settingsClose" id="installUpdate" style="display:none;background:#596cf5">Перезапустить и установить</button></div><button class="settingsClose" id="settingsClose">Готово</button></section></header>
+<header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div><button class="settingsBtn" id="newChatBtn" aria-label="Новый чат" title="Новый чат">＋</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">⚙ Настройки</button></header>
+<section class="settingsScreen" id="settingsScreen" aria-hidden="true">
+ <div class="settingsHeader"><button class="backBtn" id="closeSettings">←</button><div><h2>Настройки</h2><p>Настрой Smart AI под себя</p></div></div>
+ <div class="settingsScroll">
+  <section class="settingsGroup"><h3>Персонализация</h3>
+   <label class="setting">Стиль ответов<select id="replyStyle"><option value="balanced">Сбалансированный</option><option value="short">Краткий</option><option value="detailed">Подробный</option></select></label>
+   <label class="setting">Тема приложения<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+   <label class="setting">Размер текста<select id="fontSize"><option value="14">Маленький</option><option value="15" selected>Обычный</option><option value="17">Большой</option><option value="19">Очень большой</option></select></label>
+   <label class="setting">Ширина сообщений<select id="chatWidth"><option value="78">Компактная</option><option value="88" selected>Обычная</option><option value="96">Широкая</option></select></label>
+   <label class="setting">Анимации интерфейса<input id="animations" type="checkbox" checked></label>
+  </section>
+  <section class="settingsGroup"><h3>Поведение ИИ</h3>
+   <label class="setting">Уровень размышления<select id="reasoningEffort"><option value="low">Быстро</option><option value="medium" selected>Обычный</option><option value="high">Глубокий</option></select></label>
+   <label class="setting">Поиск в интернете<input id="webSearch" type="checkbox"></label>
+   <label class="setting">Использовать ненормативную лексику<input id="allowSwears" type="checkbox" checked></label>
+   <label class="setting">Отправка по Enter<input id="enterToSend" type="checkbox" checked></label>
+  </section>
+  <section class="settingsGroup"><h3>Данные и чат</h3>
+   <button class="settingsAction" id="exportChat">Экспортировать переписку</button>
+   <button class="settingsAction danger" id="clearHistory">Очистить текущий чат</button>
+  </section>
+  <section class="settingsGroup"><h3>Обновления</h3><div id="updateStatus" class="updateStatus">Проверяйте обновления Smart AI здесь.</div>
+   <button class="settingsAction" id="checkUpdates">Проверить обновления</button>
+   <button class="settingsAction success" id="downloadUpdate" style="display:none">Скачать обновление</button>
+   <button class="settingsAction" id="installUpdate" style="display:none">Перезапустить и установить</button>
+  </section>
+ </div>
+ <div class="settingsFooter"><span>Smart AI · Настройки сохраняются автоматически</span></div>
+</section>
 <main class="chat" id="chat"><div class="welcome" id="welcome"><b>Привет! Я Smart AI</b>Напишите сообщение, и я отвечу с помощью ИИ.</div></main>
 <footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer>
 <script>
@@ -55,11 +113,38 @@ const conversation=[];
 const defaults={replyStyle:'balanced',allowSwears:true,theme:'dark',reasoningEffort:'medium',webSearch:false};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('smartai-settings')||'{}')}}catch{}
-function applySettings(){document.body.classList.toggle('light',settings.theme==='light');document.getElementById('replyStyle').value=settings.replyStyle;document.getElementById('allowSwears').checked=settings.allowSwears;document.getElementById('reasoningEffort').value=settings.reasoningEffort;document.getElementById('webSearch').checked=settings.webSearch;document.getElementById('theme').value=settings.theme}
-function saveSettings(){settings.replyStyle=document.getElementById('replyStyle').value;settings.allowSwears=document.getElementById('allowSwears').checked;settings.reasoningEffort=document.getElementById('reasoningEffort').value;settings.webSearch=document.getElementById('webSearch').checked;settings.theme=document.getElementById('theme').value;localStorage.setItem('smartai-settings',JSON.stringify(settings));applySettings()}
-const settingsPanel=document.getElementById('settingsPanel');
-document.getElementById('settingsBtn').addEventListener('click',()=>settingsPanel.classList.toggle('open'));
-document.getElementById('settingsClose').addEventListener('click',()=>{saveSettings();settingsPanel.classList.remove('open')});
+const settingIds=['replyStyle','allowSwears','reasoningEffort','webSearch','theme','fontSize','chatWidth','animations','enterToSend'];
+function applySettings(){
+ document.body.classList.toggle('light',settings.theme==='light');
+ document.body.classList.toggle('no-motion',settings.animations===false);
+ const font=Number(settings.fontSize)||15,width=Number(settings.chatWidth)||88;
+ document.documentElement.style.setProperty('--message-font',font+'px');
+ document.documentElement.style.setProperty('--message-width',width+'%');
+ settingIds.forEach(id=>{const el=document.getElementById(id);if(!el)return;const value=settings[id]??({fontSize:'15',chatWidth:'88',animations:true,enterToSend:true}[id]);if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)});
+}
+function saveSettings(){
+ settingIds.forEach(id=>{const el=document.getElementById(id);if(el)settings[id]=el.type==='checkbox'?el.checked:el.value});
+ localStorage.setItem('smartai-settings',JSON.stringify(settings));applySettings();
+}
+const settingsScreen=document.getElementById('settingsScreen');
+function openSettings(){saveSettings();settingsScreen.classList.add('active');settingsScreen.setAttribute('aria-hidden','false')}
+function closeSettings(){saveSettings();settingsScreen.classList.remove('active');settingsScreen.setAttribute('aria-hidden','true')}
+document.getElementById('settingsBtn').addEventListener('click',openSettings);
+document.getElementById('closeSettings').addEventListener('click',closeSettings);
+settingIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',saveSettings)});
+document.getElementById('newChatBtn').addEventListener('click',()=>{
+ if(!conversation.length)return;
+ if(!confirm('Начать новый чат? Текущая переписка останется только в этом окне до закрытия.'))return;
+ conversation.length=0;chat.innerHTML='<div class="welcome" id="welcome"><b>Новый чат</b>Чем могу помочь?</div>';hint.textContent='Новый диалог начат';input.focus();
+});
+document.getElementById('clearHistory').addEventListener('click',()=>{
+ if(!confirm('Удалить сообщения из текущего чата?'))return;
+ conversation.length=0;chat.innerHTML='<div class="welcome" id="welcome"><b>Чат очищен</b>Можем начать заново.</div>';hint.textContent='История текущего чата очищена';
+});
+document.getElementById('exportChat').addEventListener('click',()=>{
+ const lines=conversation.map(m=>(m.role==='user'?'Вы':'Smart AI')+': '+(typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' [изображение] ')));
+ const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smartai-chat.txt';a.click();URL.revokeObjectURL(url);
+});
 applySettings();
 const updater=window.smartAIUpdater;
 if(updater){
@@ -120,5 +205,5 @@ async function send(){
  }catch(error){pending.textContent=error.message||'Не удалось связаться с сервером Smart AI.';hint.textContent='Не удалось получить ответ'}
  finally{sendButton.disabled=false;attachButton.disabled=false;input.focus();chat.scrollTop=chat.scrollHeight}
 }
-sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&settings.enterToSend!==false){e.preventDefault();send()}});
 </script></body></html>
