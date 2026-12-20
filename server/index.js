@@ -102,6 +102,39 @@ app.get("/health", (_req, res) => {
   });
 });
 
+
+app.post("/api/generate-image", async (req, res) => {
+  try {
+    const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+    if (!prompt || prompt.length > 2048) {
+      return res.status(400).json({ error: "Опиши изображение (до 2048 символов)." });
+    }
+    const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
+    const accountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
+    if (!apiToken || !accountId) {
+      return res.status(503).json({ error: "Cloudflare ещё не подключён. Проверь переменные в Render." });
+    }
+    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/@cf/black-forest-labs/flux-1-schnell";
+    const upstream = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, steps: 8 }),
+      signal: AbortSignal.timeout(120000)
+    });
+    const data = await upstream.json().catch(() => ({}));
+    const image = data.result?.image || data.image;
+    if (!upstream.ok || data.success === false || typeof image !== "string" || !image.length) {
+      const detail = data.errors?.map((item) => item.message).filter(Boolean).join("; ") || "Cloudflare не вернул изображение.";
+      console.error("Image generation failed:", detail);
+      return res.status(502).json({ error: "Не удалось создать изображение: " + detail });
+    }
+    return res.json({ image: "data:image/jpeg;base64," + image, model: "@cf/black-forest-labs/flux-1-schnell" });
+  } catch (error) {
+    console.error("Image generation error:", error?.message || error);
+    return res.status(500).json({ error: "Ошибка генерации изображения. Попробуй ещё раз." });
+  }
+});
+
 app.post("/api/chat", async (req, res) => {
   try {
     const raw = Array.isArray(req.body?.messages) ? req.body.messages : null;
