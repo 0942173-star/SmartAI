@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="theme-color" content="#090711"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Smart AI"><link rel="manifest" href="/manifest.webmanifest"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Smart AI</title><link rel="icon" type="image/svg+xml" href="./smartai-icon.svg"><link rel="apple-touch-icon" href="/smartai-icon.svg">
+<html lang="ru"><head><meta charset="utf-8"><meta name="theme-color" content="#090711"><meta name="description" content="Vortex — ИИ-помощник и нейросеть для ответов, поиска информации и генерации изображений."><meta name="robots" content="index,follow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Vortex"><link rel="manifest" href="/manifest.webmanifest"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vortex</title><link rel="icon" type="image/svg+xml" href="./smartai-icon.svg"><link rel="apple-touch-icon" href="/smartai-icon.svg">
 <style>
 :root{color-scheme:dark;font-family:Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}.top{padding:18px 20px;border-bottom:1px solid #293041;display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 0 18px #8b35ed66}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#9da8bd;margin-top:3px}.chat{flex:1;padding:18px 14px 12px;overflow:auto;display:flex;flex-direction:column;gap:14px}.msg{max-width:var(--message-width,88%);padding:13px 15px;border-radius:17px;line-height:1.45;font-size:var(--message-font,15px);white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#202635;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#596cf5;align-self:flex-end;border-bottom-right-radius:5px}.welcome{margin:auto;text-align:center;color:#aab4c8;max-width:290px;line-height:1.5}.welcome b{display:block;color:white;font-size:24px;margin-bottom:8px}.bottom{padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #293041;background:#151a25}.entry{display:flex;gap:8px;background:#242b3a;border:1px solid #343e52;border-radius:17px;padding:7px}.entry input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:8px}.entry button{border:0;border-radius:12px;background:#6879ff;color:white;font-size:18px;width:43px}.entry button:disabled{opacity:.55}.hint{text-align:center;color:#77839a;font-size:11px;margin-top:8px}.attach{border:0;border-radius:12px;background:#343d52;color:#dce3f4;font-size:20px;width:43px;flex:0 0 43px}.preview{display:none;align-items:center;gap:9px;padding:8px 12px;margin-bottom:8px;background:#202635;border-radius:12px;color:#cbd5e8;font-size:12px}.preview img{width:48px;height:48px;object-fit:cover;border-radius:8px}.preview button{margin-left:auto;border:0;background:transparent;color:#fff;font-size:20px}
 .top{position:relative}.settingsBtn{margin-left:auto;border:1px solid #343e52;background:#242b3a;color:#eaf0ff;border-radius:11px;padding:9px 12px;font-size:18px;cursor:pointer}.settingsPanel{display:none;position:absolute;z-index:5;right:12px;top:66px;width:min(310px,calc(100vw - 24px));padding:16px;background:#202635;border:1px solid #3a455b;border-radius:16px;box-shadow:0 12px 35px #0008}.settingsPanel.open{display:block}.settingsPanel h3{margin:0 0 14px;font-size:17px}.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:13px 0;font-size:14px;color:#dce3f4}.setting select{max-width:145px;background:#151a25;color:#fff;border:1px solid #46516a;border-radius:8px;padding:8px}.setting input{accent-color:#6879ff;width:18px;height:18px}.settingsClose{width:100%;padding:10px;border:0;border-radius:10px;background:#596cf5;color:#fff;margin-top:8px;font-weight:bold}.light{background:#f2f4fa!important;color:#202638!important}.light .top,.light .bottom{background:#fff!important;border-color:#d9deea!important}.light .msg.bot,.light .settingsPanel{background:#e4e9f4!important;color:#202638!important}.light .entry{background:#edf0f7!important;border-color:#d1d8e6!important}.light .entry input{color:#202638!important}.light .welcome b{color:#202638!important}
@@ -143,7 +143,7 @@ body[data-wallpaper="pink"] .spaceWallpaper{filter:hue-rotate(-38deg) saturate(1
 body[data-wallpaper="void"] .spaceWallpaper{filter:grayscale(.55) brightness(.68);background:radial-gradient(ellipse at 68% 40%,rgba(75,75,105,.2),transparent 38%),linear-gradient(145deg,#000 0%,#080812 55%,#010105 100%)!important}
 body[data-wallpaper="nebula"] .spaceWallpaper{filter:none}
 
-/* Professional Smart AI visual system */
+/* Professional Vortex visual system */
 :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color-scheme:dark}
 html,body{background:#0b0f14!important;color:#e6eaf0}
 body{background:#0b0f14!important}
@@ -284,7 +284,7 @@ body.light .entry input::placeholder{color:#777!important}
 }
 @media(prefers-reduced-motion:reduce){.msg,.welcome{animation:none!important}}
 
-/* Smart AI professional workspace — cohesive desktop and mobile layout */
+/* Vortex professional workspace — cohesive desktop and mobile layout */
 :root{--app-bg:#212121;--sidebar-bg:#171717;--panel:#2f2f2f;--line:#353535;--muted:#9b9b9b;--text:#ececec;--accent:#d9d9d9;--message-width:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;background:var(--app-bg)!important;color:var(--text)!important}
 body{display:flex;flex-direction:column;isolation:isolate}
@@ -504,7 +504,7 @@ body.light .sourcesHeading{color:#3d4960}
 body.light .sourceItem{border-color:#e6eaf2}
 body.light .sourceItem a{color:#455bc0}
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Smart AI</strong><span>Новый диалог</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
+<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Новый диалог</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings" aria-label="Закрыть настройки" title="Вернуться в чат">←</button><div><h2>Настройки</h2><p>Управляйте внешним видом, поведением ИИ и данными приложения.</p></div></div>
  <nav class="settingsNav" aria-label="Разделы настроек">
@@ -526,25 +526,25 @@ body.light .sourceItem a{color:#455bc0}
    <div class="settingsButtonRow"><button class="settingsAction" id="resetAppearance">Сбросить оформление</button></div>
   </section>
   <section class="settingsGroup" id="settingAssistant">
-   <h3>Поведение ИИ</h3><p class="settingsIntro">Выберите, насколько подробно Smart AI отвечает и как обрабатывает запросы.</p>
+   <h3>Поведение ИИ</h3><p class="settingsIntro">Выберите, насколько подробно Vortex отвечает и как обрабатывает запросы.</p>
    <label class="setting"><span class="settingCopy"><strong>Стиль ответов</strong><small>Кратко — без лишнего; подробно — с пояснениями и примерами.</small></span><select id="replyStyle"><option value="balanced">Сбалансированный</option><option value="short">Краткий</option><option value="detailed">Подробный</option></select></label>
    <label class="setting"><span class="settingCopy"><strong>Глубина размышления</strong><small>Глубокий режим может отвечать дольше, но лучше подходит для сложных задач.</small></span><select id="reasoningEffort"><option value="low">Быстро</option><option value="medium">Обычный</option><option value="high">Глубокий</option></select></label>
-   <label class="setting"><span class="settingCopy"><strong>Поиск в интернете</strong><small>Smart AI будет искать свежую информацию и добавлять ссылки на источники.</small></span><input id="webSearch" type="checkbox"></label>
+   <label class="setting"><span class="settingCopy"><strong>Поиск в интернете</strong><small>Vortex будет искать свежую информацию и добавлять ссылки на источники.</small></span><input id="webSearch" type="checkbox"></label>
    <label class="setting"><span class="settingCopy"><strong>Разрешить разговорную лексику</strong><small>Если выключить, ИИ будет избегать ненормативных выражений.</small></span><input id="allowSwears" type="checkbox"></label>
    <label class="setting"><span class="settingCopy"><strong>Планирование задач</strong><small>ИИ будет сначала составлять план, затем последовательно разбирать задачу. Это не управление компьютером.</small></span><input id="agentMode" type="checkbox"></label>
   </section>
   <section class="settingsGroup" id="settingInput">
    <h3>Ввод и голос</h3><p class="settingsIntro">Настройте отправку сообщений, распознавание речи и озвучивание ответов.</p>
    <label class="setting"><span class="settingCopy"><strong>Отправлять по Enter</strong><small>Нажмите Shift + Enter, чтобы перейти на новую строку.</small></span><input id="enterToSend" type="checkbox"></label>
-   <label class="setting"><span class="settingCopy"><strong>Автоматически озвучивать ответы</strong><small>Smart AI будет читать новые ответы вслух.</small></span><input id="speakReplies" type="checkbox"></label>
+   <label class="setting"><span class="settingCopy"><strong>Автоматически озвучивать ответы</strong><small>Vortex будет читать новые ответы вслух.</small></span><input id="speakReplies" type="checkbox"></label>
    <label class="setting"><span class="settingCopy"><strong>Язык голоса</strong><small>Используется для голосового ввода и озвучивания.</small></span><select id="voiceLanguage"><option value="ru-RU">Русский</option><option value="en-US">Английский</option><option value="tr-TR">Турецкий</option><option value="de-DE">Немецкий</option><option value="fr-FR">Французский</option><option value="es-ES">Испанский</option></select></label>
    <label class="setting settingRange"><span class="settingCopy"><strong>Скорость озвучивания</strong><small>Медленнее или быстрее обычного.</small></span><span class="rangeControl"><input id="speechRate" type="range" min="0.7" max="1.3" step="0.1"><output id="speechRateValue">1,0×</output></span></label>
    <div class="settingsButtonRow"><button class="settingsAction" id="testVoice">Проверить озвучивание</button></div>
   </section>
   <section class="settingsGroup" id="settingMemory">
-   <h3>Память Smart AI</h3><p class="settingsIntro">Личные заметки хранятся в этом приложении на вашем устройстве. Они отправляются ИИ только при включённой памяти.</p>
+   <h3>Память Vortex</h3><p class="settingsIntro">Личные заметки хранятся в этом приложении на вашем устройстве. Они отправляются ИИ только при включённой памяти.</p>
    <label class="setting"><span class="settingCopy"><strong>Использовать заметки в ответах</strong><small>Учитывать ваши предпочтения и сведения из поля ниже.</small></span><input id="memoryEnabled" type="checkbox"></label>
-   <label class="setting settingTextarea"><span class="settingCopy"><strong>Мои заметки</strong><small>Например: предпочитаю краткие ответы; изучаю программирование.</small></span><textarea id="memoryNotes" rows="5" maxlength="4000" placeholder="Добавьте сведения, которые Smart AI должен учитывать..."></textarea></label>
+   <label class="setting settingTextarea"><span class="settingCopy"><strong>Мои заметки</strong><small>Например: предпочитаю краткие ответы; изучаю программирование.</small></span><textarea id="memoryNotes" rows="5" maxlength="4000" placeholder="Добавьте сведения, которые Vortex должен учитывать..."></textarea></label>
    <div class="settingsButtonRow"><button class="settingsAction danger" id="clearMemory">Удалить заметки памяти</button></div>
   </section>
   <section class="settingsGroup" id="settingData">
@@ -559,20 +559,20 @@ body.light .sourceItem a{color:#455bc0}
   <section class="settingsGroup" id="settingSystem">
    <h3>Система и обновления</h3><p class="settingsIntro">Проверьте подключение к серверу, версию приложения и наличие обновлений.</p>
    <div id="connectionStatus" class="updateStatus" aria-live="polite">Подключение ещё не проверялось.</div>
-   <button class="settingsAction" id="testConnection">Проверить подключение к Smart AI</button>
+   <button class="settingsAction" id="testConnection">Проверить подключение к Vortex</button>
    <div class="settingsDivider"></div>
-   <div id="updateStatus" class="updateStatus" aria-live="polite">Проверяйте обновления Smart AI здесь.</div><div id="releaseMeta" class="releaseMeta" aria-live="polite"></div>
+   <div id="updateStatus" class="updateStatus" aria-live="polite">Проверяйте обновления Vortex здесь.</div><div id="releaseMeta" class="releaseMeta" aria-live="polite"></div>
    <button class="settingsAction" id="checkUpdates">Проверить обновления</button>
    <button class="settingsAction success" id="downloadUpdate" style="display:none">Скачать обновление</button>
    <button class="settingsAction" id="installUpdate" style="display:none">Перезапустить и установить</button>
    <div class="settingsButtonRow"><button class="settingsAction" id="resetSettings">Сбросить все настройки</button></div>
-   <div class="settingsVersion">Smart AI · Версия приложения отображается в установщике Windows.</div>
+   <div class="settingsVersion">Vortex · Версия приложения отображается в установщике Windows.</div>
   </section>
  </div>
  <div class="settingsFooter"><span>Настройки сохраняются автоматически на этом устройстве.</span></div>
 </section>
 <div class="appShell"><div class="chatArea"><main class="chat" id="chat"><div class="welcome" id="welcome"><div class="welcomeEyebrow">ВАШ ИИ-ПОМОЩНИК</div><b>С чего начнём?</b><p>Работайте с текстом, идеями, файлами и изображениями в одном пространстве.</p><div class="promptSuggestions"><button type="button" data-prompt="Объясни сложную тему простыми словами и приведи пример."><span>◈</span><strong>Объяснить тему</strong><small>Разобраться в сложном</small></button><button type="button" data-prompt="Помоги написать и улучшить текст. Сначала уточни его цель и аудиторию."><span>✎</span><strong>Написать текст</strong><small>Письма, идеи, документы</small></button><button type="button" data-prompt="Помоги придумать несколько сильных идей для моего проекта."><span>✧</span><strong>Найти идеи</strong><small>Мозговой штурм</small></button><button type="button" data-prompt="Проанализируй задачу и предложи пошаговый план решения."><span>⌘</span><strong>Решить задачу</strong><small>План действий по шагам</small></button></div></div></main>
-<footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><button class="modeButton" id="imageMode" type="button" title="Включить или выключить создание изображения">Изображение</button><button class="modeButton" id="agentModeButton" type="button" title="Включить или выключить планирование задач">План</button><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><input id="textFile" type="file" accept=".txt,.md,.csv,.json,.js,.ts,.html,.css,.py,.log,.xml" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button class="attach" id="fileAttach" aria-label="Прикрепить файл" title="Прикрепить текстовый файл">📎</button><button class="attach" id="voiceInput" aria-label="Голосовой ввод" title="Надиктовать сообщение">Голос</button><button id="speakLast" aria-label="Озвучить последний ответ" title="Прочитать последний ответ вслух">Озвучить</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer></div><aside class="historySidebar" id="historySidebar"><div class="sidebarBrand"><img class="logo" src="./smartai-icon.svg" alt=""><span>Smart AI</span><span class="sidebarEdition">AI WORKSPACE</span></div><button class="sidebarNewChat" id="newChatBtn"><span>＋</span> Новый чат</button><label class="sidebarSearch"><span>⌕</span><input id="historySearch" type="search" placeholder="Поиск по чатам" autocomplete="off"></label><div class="historyHead"><span>Недавние</span><button class="historyDelete" id="closeHistory" title="Скрыть меню">×</button></div><div class="historyList" id="historyList"><div class="historyEmpty">История диалогов появится здесь.</div></div><div class="sidebarBottom"><div class="sidebarStatus"><span class="statusDot"></span><span>Smart AI готов к работе</span></div><div class="sidebarVersion">SMART AI · DESKTOP</div></div></aside></div>
+<footer class="bottom"><div class="preview" id="preview"><img id="previewImage" alt="Предпросмотр"><span id="previewName">Изображение выбрано</span><button id="removeImage" aria-label="Убрать изображение">×</button></div><div class="entry"><button class="modeButton" id="imageMode" type="button" title="Включить или выключить создание изображения">Изображение</button><button class="modeButton" id="agentModeButton" type="button" title="Включить или выключить планирование задач">План</button><input id="prompt" placeholder="Напишите сообщение..." autocomplete="off"><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><input id="textFile" type="file" accept=".txt,.md,.csv,.json,.js,.ts,.html,.css,.py,.log,.xml" hidden><button class="attach" id="attach" aria-label="Прикрепить фото" title="Прикрепить фото">＋</button><button class="attach" id="fileAttach" aria-label="Прикрепить файл" title="Прикрепить текстовый файл">📎</button><button class="attach" id="voiceInput" aria-label="Голосовой ввод" title="Надиктовать сообщение">Голос</button><button id="speakLast" aria-label="Озвучить последний ответ" title="Прочитать последний ответ вслух">Озвучить</button><button id="send" aria-label="Отправить">➤</button></div><div class="hint" id="hint">Можно отправить текст или фотографию</div></footer></div><aside class="historySidebar" id="historySidebar"><div class="sidebarBrand"><img class="logo" src="./smartai-icon.svg" alt=""><span>Vortex</span><span class="sidebarEdition">AI WORKSPACE</span></div><button class="sidebarNewChat" id="newChatBtn"><span>＋</span> Новый чат</button><label class="sidebarSearch"><span>⌕</span><input id="historySearch" type="search" placeholder="Поиск по чатам" autocomplete="off"></label><div class="historyHead"><span>Недавние</span><button class="historyDelete" id="closeHistory" title="Скрыть меню">×</button></div><div class="historyList" id="historyList"><div class="historyEmpty">История диалогов появится здесь.</div></div><div class="sidebarBottom"><div class="sidebarStatus"><span class="statusDot"></span><span>Vortex готов к работе</span></div><div class="sidebarVersion">SMART AI · DESKTOP</div></div></aside></div>
 <div class="newChatPrompt" id="newChatPrompt"><div class="newChatCard"><h3>Начать новый чат?</h3><p>Текущий диалог сохранится в истории.</p><input id="newChatTitle" maxlength="60" placeholder="Название чата (необязательно)"><div class="newChatActions"><button id="cancelNewChat">Отмена</button><button class="primary" id="confirmNewChat">Создать чат</button></div></div></div>
 <script>
 
@@ -647,21 +647,21 @@ settingIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventLi
 settingIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{if(id==='speechRate'){settings.speechRate=el.value;const out=document.getElementById('speechRateValue');if(out)out.textContent=(Number(el.value)||1).toFixed(1).replace('.',',')+'×'}})});
 document.querySelectorAll('[data-settings-target]').forEach(button=>button.addEventListener('click',()=>{const target=document.getElementById(button.dataset.settingsTarget);if(target)target.scrollIntoView({behavior:settings.animations===false?'auto':'smooth',block:'start'})}));
 document.getElementById('resetAppearance').addEventListener('click',()=>{Object.assign(settings,{theme:'dark',fontSize:'15',chatWidth:'88',animations:true,compactMode:false});applySettings();saveSettings();document.getElementById('connectionStatus').textContent='Настройки внешнего вида восстановлены.'});
-document.getElementById('resetSettings').addEventListener('click',()=>{if(!confirm('Вернуть все настройки Smart AI к исходным значениям? История чатов и заметки памяти останутся.'))return;settings={...defaults};applySettings();saveSettings();document.getElementById('connectionStatus').textContent='Все настройки восстановлены.'});
-document.getElementById('clearMemory').addEventListener('click',()=>{if(!confirm('Удалить все заметки памяти Smart AI?'))return;try{localStorage.removeItem('smartai-memory-notes')}catch{}settings.memoryNotes='';const notes=document.getElementById('memoryNotes');if(notes)notes.value='';saveSettings();document.getElementById('connectionStatus').textContent='Заметки памяти удалены с этого устройства.'});
-document.getElementById('testVoice').addEventListener('click',()=>{speakText('Проверка озвучивания Smart AI. Если вы слышите это сообщение, голос работает.');});
+document.getElementById('resetSettings').addEventListener('click',()=>{if(!confirm('Вернуть все настройки Vortex к исходным значениям? История чатов и заметки памяти останутся.'))return;settings={...defaults};applySettings();saveSettings();document.getElementById('connectionStatus').textContent='Все настройки восстановлены.'});
+document.getElementById('clearMemory').addEventListener('click',()=>{if(!confirm('Удалить все заметки памяти Vortex?'))return;try{localStorage.removeItem('smartai-memory-notes')}catch{}settings.memoryNotes='';const notes=document.getElementById('memoryNotes');if(notes)notes.value='';saveSettings();document.getElementById('connectionStatus').textContent='Заметки памяти удалены с этого устройства.'});
+document.getElementById('testVoice').addEventListener('click',()=>{speakText('Проверка озвучивания Vortex. Если вы слышите это сообщение, голос работает.');});
 document.getElementById('testConnection').addEventListener('click',async()=>{
- const status=document.getElementById('connectionStatus');const button=document.getElementById('testConnection');button.disabled=true;button.textContent='Проверяем подключение…';status.textContent='Отправляем запрос на сервер Smart AI…';
- try{const response=await fetch('https://smartai-ttg2.onrender.com/health',{cache:'no-store',signal:AbortSignal.timeout(12000)});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||('HTTP '+response.status));status.textContent=data.configured?'Подключение работает. Сервер Smart AI доступен, Cloudflare AI настроен.':'Сервер доступен, но Cloudflare AI пока не настроен.';status.dataset.state=data.configured?'success':'warning';}
+ const status=document.getElementById('connectionStatus');const button=document.getElementById('testConnection');button.disabled=true;button.textContent='Проверяем подключение…';status.textContent='Отправляем запрос на сервер Vortex…';
+ try{const response=await fetch('https://smartai-ttg2.onrender.com/health',{cache:'no-store',signal:AbortSignal.timeout(12000)});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||('HTTP '+response.status));status.textContent=data.configured?'Подключение работает. Сервер Vortex доступен, Cloudflare AI настроен.':'Сервер доступен, но Cloudflare AI пока не настроен.';status.dataset.state=data.configured?'success':'warning';}
  catch(error){status.textContent='Не удалось подключиться: '+(error.message||'проверьте интернет-соединение');status.dataset.state='error';}
- finally{button.disabled=false;button.textContent='Проверить подключение к Smart AI'}
+ finally{button.disabled=false;button.textContent='Проверить подключение к Vortex'}
 });
 document.getElementById('exportAllChats').addEventListener('click',()=>{
- persistCurrent();const payload={app:'Smart AI',exportedAt:new Date().toISOString(),chats:chats.map(item=>({title:item.title||'Новый чат',updatedAt:item.updatedAt,messages:(item.messages||[]).map(message=>({role:message.role,content:message.content}))}))};
+ persistCurrent();const payload={app:'Vortex',exportedAt:new Date().toISOString(),chats:chats.map(item=>({title:item.title||'Новый чат',updatedAt:item.updatedAt,messages:(item.messages||[]).map(message=>({role:message.role,content:message.content}))}))};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smartai-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 });
 document.getElementById('clearAllHistory').addEventListener('click',()=>{
- if(!confirm('Удалить ВСЕ сохранённые диалоги Smart AI? Это действие нельзя отменить.'))return;
+ if(!confirm('Удалить ВСЕ сохранённые диалоги Vortex? Это действие нельзя отменить.'))return;
  chats=[];conversation=[];currentChatId=null;try{localStorage.removeItem('smartai-chats')}catch{}renderHistory();renderConversation();hint.textContent='Вся история чатов удалена.';
 });
 
@@ -676,7 +676,7 @@ document.getElementById('clearHistory').addEventListener('click',()=>{
 });
 document.getElementById('exportChat').addEventListener('click',()=>{
  if(!conversation.length){hint.textContent='В текущем чате пока нет сообщений для экспорта.';return}
- const lines=conversation.map(m=>(m.role==='user'?'Вы':'Smart AI')+': '+(typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' [изображение] ')));
+ const lines=conversation.map(m=>(m.role==='user'?'Вы':'Vortex')+': '+(typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' [изображение] ')));
  const blob=new Blob([lines.join('\n\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='smartai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 });
 applySettings();
@@ -713,10 +713,10 @@ if(updater){
    const result=await updater.check();
    if(result&&result.release)showReleaseInfo(result.release);
    if(!result||!result.ok){statusEl.textContent='Ошибка проверки: '+(result&&result.message||'Нет ответа от службы обновлений');return}
-   if(result.available&&result.downloaded){statusEl.textContent='Обновление '+result.version+' уже скачано. Перезапусти Smart AI, когда будет удобно.';installBtn.style.display='block'}
+   if(result.available&&result.downloaded){statusEl.textContent='Обновление '+result.version+' уже скачано. Перезапусти Vortex, когда будет удобно.';installBtn.style.display='block'}
    else if(result.available&&result.downloading){statusEl.textContent='Найдено обновление '+result.version+'. Оно скачивается в фоне — можно продолжать работу.';downloadBtn.style.display='none'}
    else if(result.available){statusEl.textContent='Доступна версия '+result.version+'.';downloadBtn.style.display='block'}
-   else{statusEl.textContent='Установлена последняя версия Smart AI ('+(result.version||'неизвестно')+').'}
+   else{statusEl.textContent='Установлена последняя версия Vortex ('+(result.version||'неизвестно')+').'}
   }catch(error){statusEl.textContent='Ошибка проверки: '+(error&&error.message||String(error))}
  });
  downloadBtn.addEventListener('click',async()=>{
@@ -725,7 +725,7 @@ if(updater){
    const result=await updater.download();
    if(!result||!result.ok){statusEl.textContent='Ошибка скачивания: '+(result&&result.message||'Нет ответа от службы обновлений');return}
    if(result.downloading){statusEl.textContent='Обновление скачивается в фоне. Можно продолжать пользоваться приложением.';downloadBtn.style.display='none';return}
-   statusEl.textContent='Smart AI '+result.version+' скачан. Перезапусти приложение, когда будет удобно.';
+   statusEl.textContent='Vortex '+result.version+' скачан. Перезапусти приложение, когда будет удобно.';
    downloadBtn.style.display='none';
    installBtn.style.display='block';
   }catch(error){statusEl.textContent='Ошибка скачивания: '+(error&&error.message||String(error))}
@@ -735,9 +735,9 @@ if(updater){
  setTimeout(()=>{if(document.visibilityState!=='hidden')updater.check().then(result=>{if(result&&result.release)showReleaseInfo(result.release)}).catch(()=>{})},1800);
 }else{
  const updateStatus=document.getElementById('updateStatus');
- updateStatus.textContent='Автоматическое обновление доступно в установленной Windows-версии Smart AI.';
+ updateStatus.textContent='Автоматическое обновление доступно в установленной Windows-версии Vortex.';
  document.getElementById('checkUpdates').disabled=true;
- document.getElementById('checkUpdates').title='Откройте Smart AI для Windows, чтобы проверить обновления.';
+ document.getElementById('checkUpdates').title='Откройте Vortex для Windows, чтобы проверить обновления.';
 }
 const fileInput=document.getElementById('imageFile'),attachButton=document.getElementById('attach'),preview=document.getElementById('preview'),previewImage=document.getElementById('previewImage'),previewName=document.getElementById('previewName');
 let selectedImage=null;
@@ -837,7 +837,7 @@ async function summarizeCurrentChat(){
   let item=chats.find(c=>c.id===currentChatId);
   if(!item){item={id:currentChatId||makeId(),title:'Новый чат',messages:conversation.slice(),updatedAt:Date.now()};currentChatId=item.id;chats.unshift(item)}
   item.summary=d.reply.trim().slice(0,2200);item.updatedAt=Date.now();saveChats();renderHistory();
-  hint.textContent='Резюме сохранено. Smart AI сможет использовать его в продолжении этого чата.';
+  hint.textContent='Резюме сохранено. Vortex сможет использовать его в продолжении этого чата.';
  }catch(e){hint.textContent=e.message||'Не удалось сохранить резюме'}
  finally{sendButton.disabled=false;attachButton.disabled=false;input.focus()}
 }
@@ -851,7 +851,7 @@ async function send(){
  const bubble=add(messageText,'user');
  if(imageData){const img=document.createElement('img');img.src=imageData;img.alt='Отправленное изображение';img.style.cssText='display:block;max-width:220px;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px';bubble.appendChild(img)}
  const content=imageData?[{type:'text',text:messageText},{type:'image_url',image_url:{url:imageData}}]:messageText;
- conversation.push({role:'user',content});persistCurrent();input.value='';attachedTextFile='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
+ conversation.push({role:'user',content});persistCurrent();input.value='';attachedTextFile='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Vortex изучает сообщение…';
  const pending=add('Готовлю ответ…','bot');
  try{
   const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),stream:true,settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):'',conversationSummary:(chats.find(c=>c.id===currentChatId)?.summary||'').slice(0,2200)}})});
@@ -885,7 +885,7 @@ async function send(){
    });if(sources.querySelector('.sourceItem'))pending.appendChild(sources);
   }
   if(settings.speakReplies)speakText(replyText);
-  hint.textContent=data.searchResults&&data.searchResults.length?'Ответ подготовлен с интернет-источниками':(data.model&&data.model.includes('vision')?'Изображение проанализировано':'Smart AI готов к следующему вопросу');
+  hint.textContent=data.searchResults&&data.searchResults.length?'Ответ подготовлен с интернет-источниками':(data.model&&data.model.includes('vision')?'Изображение проанализировано':'Vortex готов к следующему вопросу');
  }catch(error){const message=error&&error.name==='TypeError'?'Похоже, пропало соединение. Проверь интернет и отправь сообщение ещё раз.':error&&error.name==='AbortError'?'Ответ задерживается из-за тайм-аута. Попробуй ещё раз.':(error.message||'Не удалось получить ответ. Попробуй ещё раз.');pending.textContent=message;hint.textContent='Не удалось получить ответ — сообщение можно отправить повторно.'}
  finally{sendButton.disabled=false;attachButton.disabled=false;input.focus();scrollChat()}
 }
