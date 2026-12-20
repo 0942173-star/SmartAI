@@ -108,20 +108,23 @@ function configureAutoUpdater() {
     const installDir = path.dirname(process.execPath);
     const installedExe = path.join(installDir, "Smart AI.exe");
     sendUpdateStatus("installing", "Закрываем Smart AI и устанавливаем обновление в текущую папку…");
+    const psQuote = value => "'" + String(value).replace(/'/g, "''") + "'";
     const script = [
-      "$installer = $args[0]",
-      "$installDir = $args[1]",
-      "$installedExe = $args[2]",
+      "$ErrorActionPreference = 'Stop'",
+      "$installer = ` + psQuote(installer) + `",
+      "$installDir = ` + psQuote(installDir) + `",
+      "$installedExe = ` + psQuote(installedExe) + `",
       "Start-Sleep -Seconds 2",
-      "$arguments = '/S /D=\"' + $installDir + '\"'",
+      "$arguments = '/S /D=\\"' + $installDir + '\\"'",
       "$process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
       "if ($process.ExitCode -ne 0) { exit $process.ExitCode }",
-      "if (Test-Path -LiteralPath $installedExe) { Start-Process -FilePath $installedExe }"
+      "if (-not (Test-Path -LiteralPath $installedExe)) { exit 20 }",
+      "Start-Process -FilePath $installedExe -WorkingDirectory $installDir"
     ].join("; ");
+    const encodedScript = Buffer.from(script, "utf16le").toString("base64");
     const child = execFile("powershell.exe", [
       "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
-      "-ExecutionPolicy", "Bypass", "-Command", script,
-      installer, installDir, installedExe
+      "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedScript
     ], { detached: true, windowsHide: true, stdio: "ignore" });
     child.unref();
     app.quit();
