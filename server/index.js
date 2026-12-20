@@ -84,46 +84,101 @@ function stripHtml(value) {
 }
 function needsFreshSearch(query) {
   const text = String(query || "").toLowerCase();
-  return /\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings)\b/i.test(text)
-    || /(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|счёт матча|на этой неделе|в этом месяце|в этом году)/i.test(text);
-}
-function estimateReasoningEffort(query, requested) {
-  if (requested === "low" || requested === "high") return requested;
-  const text = String(query || "");
-  const complexSignals = /объясни подробно|разбери|проанализируй|сравни|пошагово|план|архитектур|отлад|исправи|напиши код|разработ|документ|исследован|почему|докажи|рассчитай|несколько условий|оптимизир|evaluate|debug|architecture|implement|compare|analy[sz]e|step by step|reasoning/i.test(text);
-  const longRequest = text.length > 500;
-  const multiPart = (text.match(/[\n;?]/g) || []).length >= 3;
-  const simple = /^(?:сколько будет\s*)?(?:\d+[.,]?\d*\s*[+*/÷x-]\s*\d+[.,]?\d*|переведи|как переводится|что значит)(?:\s|$)/i.test(text.trim());
-  if (complexSignals || longRequest || multiPart) return "high";
-  if (simple || text.length < 80) return "low";
-  return "medium";
+  return /\\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings|research|sources|find online|search the web)\\b/i.test(text)
+    || /(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|сч[её]т матча|на этой неделе|в этом месяце|в этом году|найди в интернете|поищи в интернете|найди информацию|проведи исследован|найди источники|покажи источники|со ссылками|проверь в интернете)/i.test(text);
 }
 
-async function searchWeb(query) {
-  const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query.slice(0, 300));
-  const response = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; SmartAI/1.0; +https://github.com/0942173-star/SmartAI)" },
-    signal: AbortSignal.timeout(9000)
-  });
-  if (!response.ok) throw new Error("Поиск временно недоступен (" + response.status + ")");
-  const html = await response.text();
+function decodeSearchUrl(value) {
+  let href = decodeHtml(String(value || "").replace(/&amp;/g, "&"));
+  try {
+    const parsed = new URL(href, "https://duckduckgo.com");
+    const redirected = parsed.searchParams.get("uddg") || parsed.searchParams.get("url");
+    if (redirected) href = decodeURIComponent(redirected);
+  } catch {}
+  return /^https?:\\/\\//i.test(href) ? href : "";
+}
+
+function parseSearchResults(html, provider) {
   const results = [];
-  const blocks = html.match(/<div class="result[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi) || [];
-  for (const block of blocks) {
-    const link = block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/div>/i);
-    if (!link) continue;
-    let href = decodeHtml(link[1]);
-    try {
-      const parsed = new URL(href, "https://duckduckgo.com");
-      const redirected = parsed.searchParams.get("uddg");
-      if (redirected) href = redirected;
-    } catch {}
-    if (!/^https?:\/\//i.test(href)) continue;
-    results.push({ title: stripHtml(link[2]), url: href, snippet: snippet ? stripHtml(snippet[1]) : "" });
+  if (provider === "bing") {
+    const items = html.match(/<item[\\s\\S]*?<\\/item>/gi) || [];
+    for (const item of items) {
+      const title = item.match(/<title>([\\s\\S]*?)<\\/title>/i);
+      const link = item.match(/<link>([\\s\\S]*?)<\\/link>/i);
+      const description = item.match(/<description>([\\s\\S]*?)<\\/description>/i);
+      const href = decodeSearchUrl(link?.[1]?.trim());
+      if (href && title) results.push({ title: stripHtml(title[1]), url: href, snippet: description ? stripHtml(description[1]) : "" });
+      if (results.length >= 5) break;
+    }
+    return results;
+  }
+  const anchors = html.match(/<a\\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\\s\\S]*?<\\/a>/gi) || [];
+  for (const anchor of anchors) {
+    const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
+    const href = decodeSearchUrl(hrefMatch?.[1]);
+    if (!href) continue;
+    const title = stripHtml(anchor.replace(/<a\\b[^>]*>/i, "").replace(/<\\/a>$/i, ""));
+    const position = html.indexOf(anchor);
+    const nearby = position >= 0 ? html.slice(position, position + 1800) : "";
+    const snippetMatch = nearby.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/div>/i);
+    results.push({ title, url: href, snippet: snippetMatch ? stripHtml(snippetMatch[1]) : "" });
     if (results.length >= 5) break;
   }
   return results;
+}
+
+async function searchWeb(query) {
+  const encoded = encodeURIComponent(String(query || "").trim().slice(0, 400));
+  const headers = { "User-Agent": "Mozilla/5.0 (compatible; SmartAI/1.0; +https://github.com/0942173-star/SmartAI)", "Accept": "text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.8" };
+  const attempts = [
+    { provider: "duckduckgo", url: "https://html.duckduckgo.com/html/?q=" + encoded },
+    { provider: "bing", url: "https://www.bing.com/search?format=rss&q=" + encoded }
+  ];
+  const failures = [];
+  for (const attempt of attempts) {
+    try {
+      const response = await fetch(attempt.url, { headers, signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const html = await response.text();
+      const results = parseSearchResults(html, attempt.provider)
+        .filter(item => item.title && item.url && item.snippet)
+        .filter((item, index, all) => all.findIndex(other => other.url === item.url) === index);
+      if (results.length) return results.slice(0, 5);
+      failures.push(attempt.provider + ": no results");
+    } catch (error) {
+      failures.push(attempt.provider + ": " + String(error?.message || error).slice(0, 100));
+    }
+  }
+  throw new Error("Поисковые системы не вернули результаты (" + failures.join("; ") + ")");
+}
+
+function extractModelText(data) {
+  const result = data?.result || data || {};
+  const output = Array.isArray(result.output) ? result.output : (Array.isArray(data?.output) ? data.output : []);
+  const fromOutput = output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
+    .filter(part => typeof part?.text === "string" && (!part.type || ["output_text", "text"].includes(part.type)))
+    .map(part => part.text).join("\\n").trim();
+  const candidates = [
+    result.response, result.output_text, data?.output_text,
+    result.choices?.[0]?.message?.content, data?.choices?.[0]?.message?.content,
+    result.response?.output_text, fromOutput
+  ];
+  const value = candidates.find(item => typeof item === "string" && item.trim());
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function hasInternalLeak(value) {
+  const text = String(value || "");
+  return /(?:^|\\n)\\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian)\\b/i.test(text)
+    || /<\\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
+    || /(?:^|\\n)\\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\\b/i.test(text);
+}
+
+function cleanModelReply(value) {
+  return String(value || "")
+    .replace(/<\\|(?:assistant|analysis|final|im_start|im_end|end|eot_id)[^|]*\\|>/gi, "")
+    .replace(/^\\s*(?:assistant|final answer|ответ ассистента)\\s*:\\s*/i, "")
+    .trim();
 }
 
 app.get("/health", (_req, res) => {
@@ -425,13 +480,35 @@ app.post("/api/chat", async (req, res) => {
       return res.status(502).json({ error: "Cloudflare AI временно недоступен: " + detail });
     }
 
-    const responseOutput = Array.isArray(data.result?.output) ? data.result.output : (Array.isArray(data.output) ? data.output : []);
-    const responseText = responseOutput.flatMap((item) => Array.isArray(item.content) ? item.content : [])
-      .filter((part) => part.type === "output_text" || typeof part.text === "string")
-      .map((part) => part.text).join("\n");
-    const reply = data.result?.response || data.result?.choices?.[0]?.message?.content
-      || data.result?.output_text || data.output_text || responseText;
+    let reply = cleanModelReply(extractModelText(data));
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
+
+    // One automatic repair pass prevents internal planning text and malformed model output
+    // from leaking into the chat. The original answer is kept if the repair call fails.
+    if (hasInternalLeak(reply)) {
+      try {
+        const repairInstruction = {
+          role: "system",
+          content: "Исправь предыдущий ответ. Верни только готовый ответ пользователю на языке его сообщения. Удали любые внутренние планы, анализ, английские служебные фразы, пересказ запроса и маркеры модели. Не упоминай, что исправляешь текст. Не добавляй фактов, которых нет в исходном ответе или результатах поиска."
+        };
+        const retryBody = containsImage
+          ? { ...requestBody, messages: [...messagesForModel, repairInstruction, { role: "assistant", content: reply }, { role: "user", content: "Выведи только чистый, законченный ответ." }] }
+          : { ...requestBody, input: [...messagesForModel, repairInstruction, { role: "assistant", content: reply }, { role: "user", content: "Выведи только чистый, законченный ответ." }] };
+        const retry = await fetch(requestUrl, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
+          body: JSON.stringify(retryBody),
+          signal: AbortSignal.timeout(45000)
+        });
+        if (retry.ok) {
+          const retryData = await retry.json().catch(() => ({}));
+          const repaired = cleanModelReply(extractModelText(retryData));
+          if (repaired && !hasInternalLeak(repaired)) reply = repaired;
+        }
+      } catch (repairError) {
+        console.warn("Reply formatting repair failed; preserving original response:", repairError?.message || repairError);
+      }
+    }
     return res.json({
       reply,
       model,
