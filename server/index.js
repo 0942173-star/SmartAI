@@ -122,6 +122,44 @@ app.post("/api/generate-image", async (req, res) => {
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
       encodeURIComponent(accountId) +
       "/ai/run/@cf/black-forest-labs/flux-1-schnell";
+
+    // Rewrite the request as a precise visual prompt without changing its intent.
+    let generationPrompt = prompt;
+    try {
+      const promptResponse = await fetch(
+        "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/responses",
+        {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL,
+            input: [
+              { role: "system", content: "Rewrite the user's request as one detailed, precise English image-generation prompt. Preserve every requested subject, number of objects, identity, appearance, clothing, colors, pose, action, composition, background, camera angle and style. Do not replace, reinterpret, or omit anything. Do not add unrequested people, objects, text, or decorative details. If the user asks to edit one specific part, keep every other part unchanged. Prioritize exact instruction-following over artistic embellishment. Return only the prompt, with no explanation." },
+              { role: "user", content: prompt }
+            ],
+            reasoning: { effort: "low" },
+            max_output_tokens: 700
+          }),
+          signal: AbortSignal.timeout(25000)
+        }
+      );
+      if (promptResponse.ok) {
+        const promptData = await promptResponse.json().catch(() => ({}));
+        const output = Array.isArray(promptData.result?.output) ? promptData.result.output
+          : (Array.isArray(promptData.output) ? promptData.output : []);
+        const optimized = output.flatMap(item => Array.isArray(item.content) ? item.content : [])
+          .filter(part => part.type === "output_text" || typeof part.text === "string")
+          .map(part => part.text).join("\\n").trim()
+          || promptData.result?.response || promptData.result?.output_text || promptData.output_text || "";
+        const cleaned = String(optimized).replace(/^`{3}(?:\w+)?\s*/, "").replace(/`{3}$/, "").trim();
+        if (cleaned.length >= 20 && cleaned.length <= 5000) generationPrompt = cleaned;
+        else console.warn("Image prompt optimizer returned invalid text; using original prompt.");
+      } else {
+        console.warn("Image prompt optimizer unavailable; using original prompt:", promptResponse.status);
+      }
+    } catch (promptError) {
+      console.warn("Image prompt optimization failed; using original prompt:", promptError?.message || promptError);
+    }
     const requestModel = (text) => fetch(endpoint, {
       method: "POST",
       headers: {
@@ -135,7 +173,7 @@ app.post("/api/generate-image", async (req, res) => {
     const readError = (data, status) => data.errors?.map((item) => item.message).filter(Boolean).join("; ")
       || data.error?.message || data.error || ("HTTP " + status);
 
-    let upstream = await requestModel(prompt);
+    let upstream = await requestModel(generationPrompt);
     let contentType = upstream.headers.get("content-type") || "";
     let data = null;
 
@@ -164,7 +202,7 @@ app.post("/api/generate-image", async (req, res) => {
           console.error("Image model agreement failed:", { status: accepted.status, detail: acceptedDetail });
           return res.status(502).json({ error: "Не удалось активировать модель создания изображений в Cloudflare: " + String(acceptedDetail).slice(0, 350) });
         }
-        upstream = await requestModel(prompt);
+        upstream = await requestModel(generationPrompt);
         contentType = upstream.headers.get("content-type") || "";
         data = null;
         if (!contentType.includes("image/")) {
