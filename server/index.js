@@ -264,8 +264,38 @@ app.post("/api/generate-image", async (req, res) => {
 
     const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
     const accountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
+    // Anonymous Pollinations fallback keeps image generation available without credentials.
+    // Prefer the existing Cloudflare FLUX path whenever its account is configured.
     if (!apiToken || !accountId) {
-      return res.status(503).json({ error: "Cloudflare ещё не подключён. Проверь CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID в Render." });
+      const pollinationsUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+        "?width=1024&height=1024&model=flux&nologo=true";
+      try {
+        const generated = await fetch(pollinationsUrl, {
+          headers: { "Accept": "image/*", "User-Agent": "SmartAI/1.0" },
+          signal: AbortSignal.timeout(120000)
+        });
+        const type = generated.headers.get("content-type") || "";
+        if (!generated.ok || !type.startsWith("image/")) {
+          const detail = !generated.ok ? "HTTP " + generated.status : "сервис не вернул изображение";
+          return res.status(generated.status === 429 ? 429 : 502).json({
+            error: "Pollinations временно не смог создать изображение (" + detail + "). Попробуй позже."
+          });
+        }
+        const bytes = Buffer.from(await generated.arrayBuffer());
+        if (!bytes.length || bytes.length > 12 * 1024 * 1024) {
+          return res.status(502).json({ error: "Pollinations вернул пустое или слишком большое изображение." });
+        }
+        return res.json({
+          image: "data:" + type.split(";")[0] + ";base64," + bytes.toString("base64"),
+          model: "Pollinations FLUX",
+          provider: "Pollinations"
+        });
+      } catch (pollinationsError) {
+        const timedOut = pollinationsError?.name === "TimeoutError" || pollinationsError?.name === "AbortError";
+        return res.status(timedOut ? 504 : 502).json({
+          error: "Не удалось связаться с Pollinations: " + String(pollinationsError?.message || "ошибка сети").slice(0, 180)
+        });
+      }
     }
 
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
