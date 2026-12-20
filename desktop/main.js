@@ -8,6 +8,7 @@ const crypto = require("crypto");
 let mainWindow;
 let availableArtifact = null;
 let downloadedInstaller = null;
+let downloadInProgress = false;
 
 const REPO = "0942173-star/SmartAI";
 const API = "https://api.github.com";
@@ -105,9 +106,13 @@ async function checkActionsUpdate() {
       expectedSize: newest.installer.size,
       digest: newest.installer.digest || null
     };
-    downloadedInstaller = null;
-    sendUpdateStatus("available", `Доступно обновление ${newest.version}. Нажмите «Скачать обновление».`, newest.releaseInfo);
-    return { ok: true, available: true, version: newest.version, release: newest.releaseInfo };
+    if (downloadedInstaller && fs.existsSync(downloadedInstaller)) {
+      sendUpdateStatus("downloaded", `Smart AI ${newest.version} уже скачан. Перезапусти приложение для установки.`, newest.releaseInfo);
+      return { ok: true, available: true, downloading: false, downloaded: true, version: newest.version, release: newest.releaseInfo };
+    }
+    sendUpdateStatus("available", `Найдено обновление ${newest.version}. Начинаем фоновое скачивание — можно продолжать пользоваться Smart AI.`, newest.releaseInfo);
+    void downloadActionsUpdate();
+    return { ok: true, available: true, downloading: true, version: newest.version, release: newest.releaseInfo };
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
     sendUpdateStatus("error", `Не удалось проверить обновления: ${message}`);
@@ -116,12 +121,15 @@ async function checkActionsUpdate() {
 }
 
 async function downloadActionsUpdate() {
+  if (downloadInProgress) return { ok: true, downloading: true, version: availableArtifact?.version };
+  if (downloadedInstaller && fs.existsSync(downloadedInstaller)) return { ok: true, downloaded: true, version: availableArtifact?.version };
   if (!availableArtifact) {
     return { ok: false, message: "Сначала проверьте наличие обновлений." };
   }
 
+  downloadInProgress = true;
   try {
-    sendUpdateStatus("downloading", `Скачиваем Smart AI ${availableArtifact.version}…`);
+    sendUpdateStatus("downloading", `Скачиваем Smart AI ${availableArtifact.version} в фоне. Приложением можно пользоваться.`);
     const response = await fetch(availableArtifact.downloadUrl, {
       headers: { "User-Agent": "SmartAI-Desktop-Updater" },
       redirect: "follow",
@@ -160,6 +168,8 @@ async function downloadActionsUpdate() {
     downloadedInstaller = null;
     sendUpdateStatus("error", `Ошибка скачивания обновления: ${message}`);
     return { ok: false, message };
+  } finally {
+    downloadInProgress = false;
   }
 }
 
