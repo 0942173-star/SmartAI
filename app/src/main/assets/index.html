@@ -135,6 +135,13 @@ background-size:390px 330px;opacity:.48;animation:starDrift 145s linear infinite
 .bot{background:rgba(24,26,47,.84)!important}
 .settingsGroup{background:linear-gradient(145deg,rgba(35,25,60,.82),rgba(10,15,34,.84))!important}
 @media(prefers-reduced-motion:reduce){.spaceWallpaper:before,.spaceWallpaper:after{animation:none}}
+
+/* Selectable animated deep-space wallpapers */
+.spaceWallpaper{transition:filter .7s ease,background .7s ease}
+body[data-wallpaper="blue"] .spaceWallpaper{filter:hue-rotate(28deg) saturate(1.35);background:radial-gradient(ellipse at 72% 38%,rgba(20,115,255,.42),transparent 36%),radial-gradient(ellipse at 22% 78%,rgba(0,210,255,.2),transparent 40%),linear-gradient(145deg,#010611,#061b38 52%,#02030c)!important}
+body[data-wallpaper="pink"] .spaceWallpaper{filter:hue-rotate(-38deg) saturate(1.45);background:radial-gradient(ellipse at 75% 42%,rgba(255,52,180,.38),transparent 35%),radial-gradient(ellipse at 24% 78%,rgba(120,65,255,.28),transparent 40%),linear-gradient(145deg,#09020d,#210b2b 52%,#05030d)!important}
+body[data-wallpaper="void"] .spaceWallpaper{filter:grayscale(.55) brightness(.68);background:radial-gradient(ellipse at 68% 40%,rgba(75,75,105,.2),transparent 38%),linear-gradient(145deg,#000 0%,#080812 55%,#010105 100%)!important}
+body[data-wallpaper="nebula"] .spaceWallpaper{filter:none}
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
 <header class="top"><img class="logo" src="./smartai-icon.svg" alt="Smart AI"><div><div class="brand">Smart AI</div><div class="sub">ИИ-помощник онлайн</div></div><button class="topIcon" id="historyToggle" aria-label="История чатов" title="История чатов">☰</button><button class="settingsBtn" id="newChatBtn" aria-label="Новый чат" title="Новый чат">＋</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">⚙ Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
@@ -143,6 +150,7 @@ background-size:390px 330px;opacity:.48;animation:starDrift 145s linear infinite
   <section class="settingsGroup"><h3>Персонализация</h3>
    <label class="setting">Стиль ответов<select id="replyStyle"><option value="balanced">Сбалансированный</option><option value="short">Краткий</option><option value="detailed">Подробный</option></select></label>
    <label class="setting">Тема приложения<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+   <label class="setting">Космические обои<select id="wallpaper"><option value="nebula">Фиолетовая туманность</option><option value="blue">Синяя галактика</option><option value="pink">Розовый космос</option><option value="void">Чёрная бездна</option></select></label>
    <label class="setting">Размер текста<select id="fontSize"><option value="14">Маленький</option><option value="15" selected>Обычный</option><option value="17">Большой</option><option value="19">Очень большой</option></select></label>
    <label class="setting">Ширина сообщений<select id="chatWidth"><option value="78">Компактная</option><option value="88" selected>Обычная</option><option value="96">Широкая</option></select></label>
    <label class="setting">Анимации интерфейса<input id="animations" type="checkbox" checked></label>
@@ -198,11 +206,12 @@ async function generateChatTitle(){const item=chats.find(c=>c.id===currentChatId
 const defaults={replyStyle:'balanced',allowSwears:true,theme:'dark',reasoningEffort:'medium',webSearch:false,speakReplies:false,memoryEnabled:false,agentMode:false};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('smartai-settings')||'{}')}}catch{}
-const settingIds=['replyStyle','allowSwears','reasoningEffort','webSearch','theme','fontSize','chatWidth','animations','enterToSend','speakReplies','memoryEnabled','agentMode'];
+const settingIds=['replyStyle','allowSwears','reasoningEffort','webSearch','theme','wallpaper','fontSize','chatWidth','animations','enterToSend','speakReplies','memoryEnabled','agentMode'];
 function applySettings(){
  document.getElementById('agentModeButton')?.classList.toggle('active',!!settings.agentMode);
  const notes=document.getElementById('memoryNotes');if(notes)notes.value=localStorage.getItem('smartai-memory-notes')||settings.memoryNotes||'';
  document.body.classList.toggle('light',settings.theme==='light');
+ document.body.dataset.wallpaper=settings.wallpaper||'nebula';
  document.body.classList.toggle('no-motion',settings.animations===false);
  const font=Number(settings.fontSize)||15,width=Number(settings.chatWidth)||88;
  document.documentElement.style.setProperty('--message-font',font+'px');
