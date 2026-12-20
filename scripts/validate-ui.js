@@ -80,7 +80,9 @@ const serverQualityChecks = [
   ["internal prompt leak detection", "function hasInternalLeak"],
   ["automatic malformed reply repair", "Reply formatting repair failed"],
   ["image prompt instruction preservation", "Preserve exact subject identity"],
-  ["image prompt optimizer fallback", "using original prompt"]
+  ["image prompt optimizer fallback", "using original prompt"],
+  ["keyless Pollinations image fallback", "image.pollinations.ai/prompt/"],
+  ["Pollinations image response validation", "Pollinations вернул пустое или слишком большое изображение"]
 ];
 for (const [label, marker] of serverQualityChecks) {
   if (!server.includes(marker)) fail("Missing server quality feature: " + label);
