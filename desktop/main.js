@@ -3,6 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { execFile } = require("child_process");
+const crypto = require("crypto");
 
 let mainWindow;
 let availableArtifact = null;
@@ -101,7 +102,8 @@ async function checkActionsUpdate() {
       version: newest.version,
       downloadUrl: newest.installer.browser_download_url,
       assetName: newest.installer.name,
-      expectedSize: newest.installer.size
+      expectedSize: newest.installer.size,
+      digest: newest.installer.digest || null
     };
     downloadedInstaller = null;
     sendUpdateStatus("available", `Доступно обновление ${newest.version}. Нажмите «Скачать обновление».`, newest.releaseInfo);
@@ -131,8 +133,16 @@ async function downloadActionsUpdate() {
     if (bytes.length < 1000000 || bytes.subarray(0, 2).toString("ascii") !== "MZ") {
       throw new Error("Скачанный файл повреждён или не является Windows EXE.");
     }
-    // GitHub may return a byte count that differs slightly from the release asset metadata.
-    // Validate the downloaded PE executable signature instead of requiring an exact byte-size match.
+    const peOffset = bytes.readUInt32LE(0x3c);
+    if (peOffset < 64 || peOffset + 4 > bytes.length || bytes.subarray(peOffset, peOffset + 4).toString("ascii") !== "PE\\0\\0") {
+      throw new Error("Установщик не прошёл проверку структуры Windows EXE.");
+    }
+    if (availableArtifact.digest && /^sha256:[a-f0-9]{64}$/i.test(availableArtifact.digest)) {
+      const actualDigest = "sha256:" + crypto.createHash("sha256").update(bytes).digest("hex");
+      if (actualDigest.toLowerCase() !== availableArtifact.digest.toLowerCase()) {
+        throw new Error("Контрольная сумма установщика не совпадает. Повтори скачивание.");
+      }
+    }
 
     const updateDir = path.join(os.tmpdir(), "SmartAI-Action-Update");
     await fs.promises.mkdir(updateDir, { recursive: true });
@@ -162,19 +172,23 @@ function installDownloadedUpdate() {
   const installDir = path.dirname(process.execPath);
   const installedExe = process.execPath;
   const logFile = path.join(os.tmpdir(), "SmartAI-update.log");
+  const scriptFile = path.join(os.tmpdir(), "SmartAI-install-update.ps1");
   const psQuote = value => "'" + String(value).replace(/'/g, "''") + "'";
 
+  // Wait for the current Electron process to exit before replacing files in its install folder.
   // NSIS requires /D=... to be the LAST installer argument.
-  // Keep the directory quoted so paths containing spaces are handled correctly.
   const script = [
     "$ErrorActionPreference = 'Stop'",
     "$installer = " + psQuote(installer),
     "$installDir = " + psQuote(installDir),
     "$installedExe = " + psQuote(installedExe),
     "$logFile = " + psQuote(logFile),
+    "$parentPid = " + process.pid,
     "try {",
-    "  Start-Sleep -Seconds 2",
-    `  $arguments = '/S /D="' + $installDir + '"'`,
+    "  $deadline = (Get-Date).AddSeconds(120)",
+    "  while ((Get-Process -Id $parentPid -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }",
+    "  if (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) { throw 'Smart AI did not close in time; installer was not started.' }",
+    "  $arguments = '/S /D=' + [char]34 + $installDir + [char]34",
     "  $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
     "  if ($process.ExitCode -ne 0) { throw ('Installer exit code: ' + $process.ExitCode) }",
     "  if (-not (Test-Path -LiteralPath $installedExe)) { throw 'Installed application executable was not found.' }",
@@ -185,15 +199,15 @@ function installDownloadedUpdate() {
     "}"
   ].join("\r\n");
 
-  const encodedScript = Buffer.from(script, "utf16le").toString("base64");
-  sendUpdateStatus("installing", "Закрываем Smart AI, устанавливаем обновление и запускаем новую версию…");
+  fs.writeFileSync(scriptFile, script, "utf8");
+  sendUpdateStatus("installing", "Закрываем Smart AI. После завершения установки приложение запустится автоматически.");
 
   const child = execFile("powershell.exe", [
     "-NoProfile",
     "-NonInteractive",
     "-WindowStyle", "Hidden",
     "-ExecutionPolicy", "Bypass",
-    "-EncodedCommand", encodedScript
+    "-File", scriptFile
   ], { detached: true, windowsHide: true, stdio: "ignore" });
 
   child.on("error", error => {
