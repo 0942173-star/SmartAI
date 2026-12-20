@@ -4,7 +4,7 @@ const path = require("path");
 const app = express();
 app.use(express.json({ limit: "12mb" }));
 const webAppDir = path.join(__dirname, "..", "app", "src", "main", "assets");
-app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
+app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -14,7 +14,7 @@ app.use((req, res, next) => {
 });
 
 const cleanEnv = (value) => typeof value === "string"
-  ? value.replace(/^\\uFEFF/, "").trim().replace(/^["']|["']$/g, "")
+  ? value.replace(/^\uFEFF/, "").trim().replace(/^["']|["']$/g, "")
   : "";
 
 const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универсальный ИИ-помощник. Твоя задача — давать максимально полезные, точные и продуманные ответы.
@@ -51,7 +51,7 @@ let visionLicenseAccepted = false;
 
 function validImageData(value) {
   if (typeof value !== "string" || value.length > 7_000_000) return false;
-  return /^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
 }
 function hasImage(content) {
   return Array.isArray(content) && content.some((part) =>
@@ -65,7 +65,7 @@ function decodeHtml(value) {
     .replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
 }
 function stripHtml(value) {
-  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ")).trim();
+  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).trim();
 }
 async function searchWeb(query) {
   const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query.slice(0, 300));
@@ -76,10 +76,10 @@ async function searchWeb(query) {
   if (!response.ok) throw new Error("Поиск временно недоступен (" + response.status + ")");
   const html = await response.text();
   const results = [];
-  const blocks = html.match(/<div class="result[^"]*"[\\s\\S]*?<\\/div>\\s*<\\/div>/gi) || [];
+  const blocks = html.match(/<div class="result[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi) || [];
   for (const block of blocks) {
-    const link = block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/i);
-    const snippet = block.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\/div>/i);
+    const link = block.match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/div>/i);
     if (!link) continue;
     let href = decodeHtml(link[1]);
     try {
@@ -87,7 +87,7 @@ async function searchWeb(query) {
       const redirected = parsed.searchParams.get("uddg");
       if (redirected) href = redirected;
     } catch {}
-    if (!/^https?:\\/\\//i.test(href)) continue;
+    if (!/^https?:\/\//i.test(href)) continue;
     results.push({ title: stripHtml(link[2]), url: href, snippet: snippet ? stripHtml(snippet[1]) : "" });
     if (results.length >= 5) break;
   }
