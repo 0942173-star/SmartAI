@@ -17,6 +17,23 @@ app.use((req, res, next) => {
   next();
 });
 
+// Permit only the hosted app and Electron's opaque file:// origin to call the API.
+const allowedOrigins = new Set(["https://smartai-ttg2.onrender.com", "null"]);
+app.use((req, res, next) => {
+  const origin = req.get("origin");
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (req.method === "OPTIONS") {
+    if (!origin || !allowedOrigins.has(origin)) return res.sendStatus(403);
+    return res.sendStatus(204);
+  }
+  next();
+});
+
 // Per-IP API throttling: 30 calls per minute.
 const apiRateBuckets = new Map();
 app.use("/api", (req, res, next) => {
