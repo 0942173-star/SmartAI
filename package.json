@@ -6,7 +6,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis portable --publish never"
+    "build:win": "electron-builder --win nsis portable --publish never",
+    "start:server": "node server/index.js"
   },
   "devDependencies": {
     "electron": "34.2.0",
@@ -34,5 +35,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
     }
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "openai": "^4.86.1"
   }
 }
