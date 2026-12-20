@@ -58,6 +58,9 @@ for (const setting of ["replyStyle", "reasoningEffort", "webSearch", "agentMode"
 }
 
 const serverQualityChecks = [
+  ["adaptive reasoning implementation", "function estimateReasoningEffort"],
+  ["complexity-based reasoning escalation", "const veryComplex"],
+  ["evidence and uncertainty quality guidance", "Разделяй факты, выводы и предположения"],
   ["DuckDuckGo and Bing search fallback", "www.bing.com/search?format=rss"],
   ["automatic search intent detection", "needsFreshSearch(lastText"],
   ["model response format extraction", "function extractModelText"],
