@@ -432,7 +432,7 @@ body.light .sidebarBottom{border-color:#ddd}
 .rangeControl{display:flex;align-items:center;gap:10px}
 .rangeControl output{min-width:35px;color:#ccc;font-size:11px;font-variant-numeric:tabular-nums}
 .settingTextarea{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
-.settingsGroup textarea{width:100%!important;min-height:100px!important;padding:12px!important;border:1px solid #444!important;border-radius:9px!important;background:#303030!important;color:#eee!important;font:12px/1.5 inherit!important;resize:vertical}
+.settingsGroup textarea{width:100%!important;min-height:100px!important;padding:12px!important;border:1px solid #444!important;border-radius:9px!important;background:#303030!important;color:#eee!important;font-size:12px!important;font-family:inherit!important;line-height:1.5!important;resize:vertical}
 .settingsButtonRow{display:flex;gap:9px;margin-top:12px}
 .settingsButtonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .settingsAction{min-height:40px!important;width:100%!important;margin:0!important;padding:10px 12px!important;border:1px solid #444!important;border-radius:8px!important;background:#303030!important;color:#e5e5e5!important;font-size:11px!important;font-weight:550!important;text-align:left!important;box-shadow:none!important;transition:background .15s,border-color .15s!important}
@@ -585,7 +585,7 @@ const settingIds=['replyStyle','allowSwears','reasoningEffort','webSearch','them
 function applySettings(){
  document.getElementById('agentModeButton')?.classList.toggle('active',!!settings.agentMode);
  const notes=document.getElementById('memoryNotes');
- if(notes)notes.value=localStorage.getItem('smartai-memory-notes')||settings.memoryNotes||'';
+ if(notes){let savedNotes='';try{savedNotes=localStorage.getItem('smartai-memory-notes')||''}catch{}notes.value=savedNotes||settings.memoryNotes||'';}
  document.body.classList.toggle('light',settings.theme==='light');
  document.body.classList.toggle('no-motion',settings.animations===false);
  document.body.classList.toggle('compact-mode',settings.compactMode===true);
