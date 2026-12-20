@@ -532,13 +532,19 @@ app.post("/api/chat", async (req, res) => {
       provider = "OpenAI"; activeModel = openaiModel;
       requestUrl = "https://api.openai.com/v1/responses"; requestBody = openaiRequestBody;
       requestHeaders = { "Authorization": "Bearer " + openaiApiKey, "Content-Type": "application/json" };
-      upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
-      data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok && cloudflareConfigured) {
-        console.warn("OpenAI API request failed; falling back to Cloudflare:", upstream.status, data.error?.message || "");
+      try {
+        upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
+        data = await upstream.json().catch(() => ({}));
+      } catch (openaiNetworkError) {
+        if (!cloudflareConfigured) throw openaiNetworkError;
+        console.warn("OpenAI network request failed; falling back to Cloudflare:", openaiNetworkError?.message || openaiNetworkError);
+        upstream = null;
+      }
+      if ((!upstream || !upstream.ok) && cloudflareConfigured) {
+        if (upstream) console.warn("OpenAI API request failed; falling back to Cloudflare:", upstream.status, data?.error?.message || "");
         provider = "Cloudflare"; activeModel = model;
         requestUrl = containsImage ? endpoint : "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/responses";
-        requestBody = containsImage ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 } : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000 };
+        requestBody = containsImage ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 } : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget };
         requestHeaders = { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" };
         upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
         data = await upstream.json().catch(() => ({}));
@@ -546,7 +552,7 @@ app.post("/api/chat", async (req, res) => {
     } else {
       provider = "Cloudflare"; activeModel = model;
       requestUrl = containsImage ? endpoint : "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/responses";
-      requestBody = containsImage ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 } : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000 };
+      requestBody = containsImage ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 } : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget };
       requestHeaders = { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" };
       upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
       data = await upstream.json().catch(() => ({}));
@@ -560,6 +566,39 @@ app.post("/api/chat", async (req, res) => {
     }
     let reply = cleanModelReply(extractModelText(data));
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
+
+    // A second-pass quality review is reserved for complex OpenAI requests to catch omissions,
+    // contradictions and unsupported claims before the answer reaches the user.
+    if (provider === "OpenAI" && reasoningEffort === "high" && !hasInternalLeak(reply) && reply.length > 80) {
+      try {
+        const reviewInput = [
+          ...toOpenAIInput(messagesForModel),
+          { role: "assistant", content: reply },
+          { role: "user", content: "Проведи строгую проверку черновика на соответствие исходному запросу. Найди фактические ошибки, логические противоречия, пропущенные условия, неверные вычисления, небезопасные или невыполнимые шаги. Если проблема есть — исправь ответ. Если проблем нет — улучши ясность, не меняя смысл. Не добавляй неподтверждённые факты. Верни только окончательный ответ пользователю, без отчёта о проверке." }
+        ];
+        const reviewResponse = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: requestHeaders,
+          body: JSON.stringify({
+            model: openaiModel,
+            input: reviewInput,
+            reasoning: { effort: "high" },
+            max_output_tokens: 7000,
+            store: false
+          }),
+          signal: AbortSignal.timeout(90000)
+        });
+        if (reviewResponse.ok) {
+          const reviewData = await reviewResponse.json().catch(() => ({}));
+          const reviewed = cleanModelReply(extractModelText(reviewData));
+          if (reviewed && !hasInternalLeak(reviewed)) reply = reviewed;
+        } else {
+          console.warn("Smart AI quality review skipped:", reviewResponse.status);
+        }
+      } catch (reviewError) {
+        console.warn("Smart AI quality review failed; keeping first answer:", reviewError?.message || reviewError);
+      }
+    }
 
     // One automatic repair pass prevents internal planning text and malformed model output
     // from leaking into the chat. The original answer is kept if the repair call fails.
