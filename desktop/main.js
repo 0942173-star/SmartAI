@@ -113,7 +113,8 @@ function configureAutoUpdater() {
       "$installDir = $args[1]",
       "$installedExe = $args[2]",
       "Start-Sleep -Seconds 2",
-      "$process = Start-Process -FilePath $installer -ArgumentList @('/S', \"/D=$installDir\") -Wait -PassThru",
+      "$arguments = '/S /D=\"' + $installDir + '\"'",
+      "$process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
       "if ($process.ExitCode -ne 0) { exit $process.ExitCode }",
       "if (Test-Path -LiteralPath $installedExe) { Start-Process -FilePath $installedExe }"
     ].join("; ");
