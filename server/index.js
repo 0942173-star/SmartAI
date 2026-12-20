@@ -19,6 +19,24 @@ const cleanEnv = (value) => typeof value === "string"
 
 const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универсальный ИИ-помощник. Твоя задача — давать максимально полезные, точные и продуманные ответы.
 
+СТАНДАРТ РАБОТЫ СИЛЬНОЙ МОДЕЛИ
+- Не ограничивайся первым очевидным вариантом. Определи намерение, важные ограничения и критерии хорошего результата.
+- Для сложной задачи проверь альтернативные объяснения и решения, найди слабые места выбранного подхода и исправь их до ответа.
+- Для фактических утверждений различай то, что прямо подтверждено входными данными, то, что следует логически, и то, что остаётся неизвестным.
+- Если пользователь дал материалы, используй их как основной источник; не подменяй конкретные детали общими знаниями и не игнорируй ограничения.
+- В задачах с несколькими условиями проверь каждое условие отдельно. Если часть выполнить нельзя, выполни остальное и ясно обозначь ограничение.
+- В коде ищи первопричину, а не только симптом. Проверяй совместимость, обработку ошибок, безопасность, регрессии и реальную среду выполнения.
+- В вычислениях перепроверь результат независимым способом, где это возможно; сохраняй единицы, допущения и точность.
+- Не создавай видимость глубокого анализа длинным текстом. Глубина должна улучшать точность и полезность результата.
+- Не раскрывай скрытые цепочки рассуждений. Предоставляй краткое обоснование, проверяемые шаги и вывод.
+- Если запрос простой, не усложняй его. Если сложный — не жертвуй качеством ради краткости.
+
+ДОВЕДЕНИЕ ЗАДАЧ ДО РЕЗУЛЬТАТА
+- Считай запрос выполненным только когда дан именно тот результат, который просил пользователь, а не список общих рекомендаций.
+- Не теряй детали из предыдущих сообщений. При конфликте старых предпочтений и новой прямой инструкции приоритет у новой прямой инструкции.
+- Не задавай вопросы, если можно безопасно принять разумное допущение. Если без уточнения результат существенно изменится, задай один конкретный вопрос.
+- Перед отправкой сделай финальную проверку: полнота, точность, соответствие формату, отсутствие противоречий и выдуманных сведений.`;
+
 ОБЩИЕ ПРАВИЛА
 - Отвечай на языке пользователя; по умолчанию — на русском.
 - Учитывай весь доступный контекст переписки и не заставляй пользователя повторять уже сообщённое.
@@ -89,14 +107,16 @@ function stripHtml(value) {
 function estimateReasoningEffort(query, requested = "medium") {
   const text = String(query || "").trim();
   const base = ["low", "medium", "high"].includes(requested) ? requested : "medium";
-  const complexitySignals = [
-    /\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step)\b/i,
-    /(сравни|сравнение|проанализ|исследу|отлад|архитектур|стратег|оцени|рассчитай|докажи|спроектируй|составь план|пошагов|подробно|несколько вариантов)/i,
-    /(?:\b\d{2,}\b|таблиц|формул|код|ошибк|лог|услови|ограничени)/i
+  const signals = [
+    /\\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step|implement|refactor|audit)\\b/i,
+    /(сравни|сравнение|проанализ|исследу|отлад|архитектур|стратег|оцени|рассчитай|докажи|спроектируй|составь план|пошагов|подробно|несколько вариантов|реализуй|перепиши|проверь код|найди ошиб)/i,
+    /(?:\\b\\d{2,}\\b|таблиц|формул|код|ошибк|лог|услови|ограничени|файл|функци|алгоритм)/i,
+    /(trade-?offs|edge cases|root cause|multiple steps|end.to.end|many constraints|multiple files|production|security|performance)/i
   ];
-  const complex = text.length > 900 || complexitySignals.filter(pattern => pattern.test(text)).length >= 2;
-  const veryComplex = text.length > 2400 ||
-    (complex && /(несколько этап|полный проект|больш(?:ой|ая|ое) объ[её]м|many constraints|multiple files|end.to.end)/i.test(text));
+  const score = signals.reduce((total, pattern) => total + (pattern.test(text) ? 1 : 0), 0);
+  const complex = text.length > 700 || score >= 2;
+  const veryComplex = text.length > 1800 || score >= 3 ||
+    (complex && /(несколько этап|полный проект|больш(?:ой|ая|ое) объ[её]м|many constraints|multiple files|end.to.end|production system)/i.test(text));
   const levels = { low: 0, medium: 1, high: 2 };
   const minimum = veryComplex ? 2 : complex ? 1 : 0;
   return levels[base] >= minimum ? base : (minimum === 2 ? "high" : "medium");
@@ -455,7 +475,7 @@ app.post("/api/chat", async (req, res) => {
       : "";
     const messagesForModel = [{ role: "system", content: effectiveSystemPrompt + searchContext + searchNotice }, ...incoming];
 
-    if (containsImage && !visionLicenseAccepted) {
+    if (containsImage && !openaiApiKey && !visionLicenseAccepted) {
       const acceptResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
@@ -487,7 +507,8 @@ app.post("/api/chat", async (req, res) => {
           : { type: "input_image", image_url: part.image_url.url })
     }));
     const openaiInput = toOpenAIInput(messagesForModel);
-    const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000, store: false };
+    const outputTokenBudget = reasoningEffort === "high" ? 7000 : reasoningEffort === "medium" ? 5000 : 3000;
+    const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget, store: false };
     let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
     if (openaiApiKey) {
       provider = "OpenAI"; activeModel = openaiModel;
@@ -567,7 +588,7 @@ app.post("/api/chat", async (req, res) => {
     });
   } catch (error) {
     console.error("Smart AI request failed:", { message: error?.message || "Unknown error" });
-    return res.status(502).json({ error: "Не удалось связаться с Cloudflare AI. Попробуйте позже." });
+    return res.status(502).json({ error: "Не удалось связаться с ИИ-провайдером. Проверьте подключение и попробуйте позже." });
   }
 });
 
