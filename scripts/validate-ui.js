@@ -1,0 +1,65 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "app/src/main/assets/index.html"), "utf8");
+const server = fs.readFileSync(path.join(root, "server/index.js"), "utf8");
+const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+
+function fail(message) {
+  console.error("Smart AI validation failed: " + message);
+  process.exitCode = 1;
+}
+
+const scriptBlocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+if (!scriptBlocks.length) fail("No inline JavaScript was found.");
+for (let i = 0; i < scriptBlocks.length; i++) {
+  try {
+    new Function(scriptBlocks[i][1]);
+  } catch (error) {
+    fail("Inline script " + (i + 1) + " has a syntax error: " + error.message);
+  }
+}
+
+const markupEnd = html.indexOf("<script");
+const markup = markupEnd >= 0 ? html.slice(0, markupEnd) : html;
+const ids = [...markup.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+if (duplicates.length) fail("Duplicate HTML ids: " + duplicates.join(", "));
+
+const references = [...new Set([...html.matchAll(/getElementById\\(['"]([^'"]+)['"]\\)/g)].map(match => match[1]))];
+const missing = references.filter(id => !ids.includes(id));
+if (missing.length) fail("getElementById references missing elements: " + missing.join(", "));
+
+const navTargets = [...html.matchAll(/data-settings-target=["']([^"']+)["']/g)].map(match => match[1]);
+const missingTargets = navTargets.filter(id => !ids.includes(id));
+if (missingTargets.length) fail("Settings navigation targets missing sections: " + missingTargets.join(", "));
+
+const requiredControls = [
+  "theme", "fontSize", "chatWidth", "compactMode", "animations",
+  "replyStyle", "reasoningEffort", "webSearch", "allowSwears", "agentMode",
+  "enterToSend", "speakReplies", "voiceLanguage", "speechRate",
+  "memoryEnabled", "memoryNotes", "clearMemory", "exportAllChats",
+  "clearAllHistory", "testConnection", "resetSettings", "resetAppearance"
+];
+const missingControls = requiredControls.filter(id => !ids.includes(id));
+if (missingControls.length) fail("Required settings controls missing: " + missingControls.join(", "));
+
+const requiredActions = [
+  "resetAppearance", "resetSettings", "clearMemory", "testVoice",
+  "testConnection", "exportAllChats", "clearAllHistory"
+];
+const missingActions = requiredActions.filter(id => !html.includes("getElementById('" + id + "').addEventListener"));
+if (missingActions.length) fail("Settings actions without click handlers: " + missingActions.join(", "));
+
+for (const setting of ["replyStyle", "reasoningEffort", "webSearch", "agentMode", "memoryContext"]) {
+  if (!server.includes("userSettings." + setting)) fail("Server does not process setting: " + setting);
+}
+
+if (!pkg.build || !pkg.build.win || !pkg.build.win.target) fail("Windows build target is missing.");
+if (pkg.build && pkg.build.android) fail("Android build configuration must not be added.");
+
+if (!process.exitCode) {
+  console.log("Smart AI UI validation passed: scripts, element ids, settings navigation, settings actions, server settings, and Windows build configuration.");
+}
