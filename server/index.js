@@ -1,7 +1,10 @@
 const express = require("express");
+const path = require("path");
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
+const webAppDir = path.join(__dirname, "..", "app", "src", "main", "assets");
+app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
