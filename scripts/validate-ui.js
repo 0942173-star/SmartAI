@@ -57,6 +57,19 @@ for (const setting of ["replyStyle", "reasoningEffort", "webSearch", "agentMode"
   if (!server.includes("userSettings." + setting)) fail("Server does not process setting: " + setting);
 }
 
+const serverQualityChecks = [
+  ["DuckDuckGo and Bing search fallback", "www.bing.com/search?format=rss"],
+  ["automatic search intent detection", "needsFreshSearch(lastText"],
+  ["model response format extraction", "function extractModelText"],
+  ["internal prompt leak detection", "function hasInternalLeak"],
+  ["automatic malformed reply repair", "Reply formatting repair failed"],
+  ["image prompt instruction preservation", "Preserve exact subject identity"],
+  ["image prompt optimizer fallback", "using original prompt"]
+];
+for (const [label, marker] of serverQualityChecks) {
+  if (!server.includes(marker)) fail("Missing server quality feature: " + label);
+}
+
 if (!pkg.build || !pkg.build.win || !pkg.build.win.target) fail("Windows build target is missing.");
 if (pkg.build && pkg.build.android) fail("Android build configuration must not be added.");
 
