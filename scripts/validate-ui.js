@@ -58,6 +58,10 @@ for (const setting of ["replyStyle", "reasoningEffort", "webSearch", "agentMode"
 }
 
 const serverQualityChecks = [
+  ["OpenAI Responses API primary provider", "api.openai.com/v1/responses"],
+  ["OpenAI API key configuration", "OPENAI_API_KEY"],
+  ["OpenAI image input conversion", "input_image"],
+  ["Cloudflare fallback provider", "falling back to Cloudflare"]
   ["adaptive reasoning implementation", "function estimateReasoningEffort"],
   ["complexity-based reasoning escalation", "const veryComplex"],
   ["evidence and uncertainty quality guidance", "Разделяй факты, выводы и предположения"],
