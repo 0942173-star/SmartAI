@@ -208,7 +208,10 @@ app.get("/health", (_req, res) => {
     provider: "Cloudflare Workers AI",
     textModel: cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL,
     visionModel: VISION_MODEL,
-    configured: Boolean(cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))
+    configured: Boolean(cleanEnv(process.env.OPENAI_API_KEY) || (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))),
+    primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : "Cloudflare",
+    openaiConfigured: Boolean(cleanEnv(process.env.OPENAI_API_KEY)),
+    cloudflareConfigured: Boolean(cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))
   });
 });
 
@@ -404,10 +407,12 @@ app.post("/api/chat", async (req, res) => {
       return res.status(400).json({ error: "Добавьте текст или изображение. История диалога слишком большая (лимит 60 000 символов)." });
     }
 
+    const openaiApiKey = cleanEnv(process.env.OPENAI_API_KEY);
     const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
     const accountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
-    if (!apiToken || !accountId) {
-      return res.status(503).json({ error: "Cloudflare ещё не подключён. Проверьте CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID в Render." });
+    const cloudflareConfigured = Boolean(apiToken && accountId);
+    if (!openaiApiKey && !cloudflareConfigured) {
+      return res.status(503).json({ error: "Не подключён ИИ-провайдер. Добавьте OPENAI_API_KEY в Render или настройте резервный Cloudflare." });
     }
 
     const userSettings = req.body?.settings && typeof req.body.settings === "object" ? req.body.settings : {};
@@ -471,30 +476,49 @@ app.post("/api/chat", async (req, res) => {
       visionLicenseAccepted = true;
     }
 
-    // GPT-OSS Responses API exposes configurable reasoning effort.
-    // Vision requests continue using the existing image-capable chat endpoint.
-    const requestUrl = containsImage
-      ? endpoint
-      : "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/responses";
-    const requestBody = containsImage
-      ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 }
-      : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000 };
-    const upstream = await fetch(requestUrl, {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(120000)
-    });
-
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok || data.success === false) {
-      const detail = data.errors?.map((item) => item.message).filter(Boolean).join("; ") || "Неизвестная ошибка Cloudflare";
-      console.error("Cloudflare Workers AI request failed:", { status: upstream.status, detail });
-      if (upstream.status === 401 || upstream.status === 403) return res.status(503).json({ error: "Cloudflare отклонил токен. Проверьте разрешения Workers AI Read и Workers AI Edit." });
-      if (upstream.status === 429) return res.status(429).json({ error: "Лимит запросов Cloudflare AI временно исчерпан. Попробуйте позже." });
-      return res.status(502).json({ error: "Cloudflare AI временно недоступен: " + detail });
+    // Prefer OpenAI Responses API; keep Cloudflare as a fallback provider.
+    const openaiModel = cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra";
+    const toOpenAIInput = (items) => items.map((message) => ({
+      role: message.role,
+      content: typeof message.content === "string"
+        ? message.content
+        : message.content.map((part) => part.type === "text"
+          ? { type: "input_text", text: part.text }
+          : { type: "input_image", image_url: part.image_url.url })
+    }));
+    const openaiInput = toOpenAIInput(messagesForModel);
+    const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000, store: false };
+    let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
+    if (openaiApiKey) {
+      provider = "OpenAI"; activeModel = openaiModel;
+      requestUrl = "https://api.openai.com/v1/responses"; requestBody = openaiRequestBody;
+      requestHeaders = { "Authorization": "Bearer " + openaiApiKey, "Content-Type": "application/json" };
+      upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
+      data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok && cloudflareConfigured) {
+        console.warn("OpenAI API request failed; falling back to Cloudflare:", upstream.status, data.error?.message || "");
+        provider = "Cloudflare"; activeModel = model;
+        requestUrl = containsImage ? endpoint : "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/responses";
+        requestBody = containsImage ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 } : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000 };
+        requestHeaders = { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" };
+        upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
+        data = await upstream.json().catch(() => ({}));
+      }
+    } else {
+      provider = "Cloudflare"; activeModel = model;
+      requestUrl = containsImage ? endpoint : "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/responses";
+      requestBody = containsImage ? { messages: messagesForModel, max_tokens: 3000, temperature: 0.25, top_p: 0.9 } : { model, input: messagesForModel, reasoning: { effort: reasoningEffort }, max_output_tokens: 3000 };
+      requestHeaders = { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" };
+      upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
+      data = await upstream.json().catch(() => ({}));
     }
-
+    if (!upstream.ok || data.success === false) {
+      const detail = data.errors?.map((item) => item.message).filter(Boolean).join("; ") || data.error?.message || "Неизвестная ошибка ИИ-провайдера";
+      console.error(provider + " request failed:", { status: upstream.status, detail });
+      if (upstream.status === 401 || upstream.status === 403) return res.status(503).json({ error: provider + " отклонил ключ или токен. Проверьте настройки доступа в Render." });
+      if (upstream.status === 429) return res.status(429).json({ error: "Лимит запросов ИИ-провайдера временно исчерпан. Попробуйте позже." });
+      return res.status(502).json({ error: provider + " временно недоступен: " + String(detail).slice(0, 350) });
+    }
     let reply = cleanModelReply(extractModelText(data));
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
 
@@ -506,12 +530,13 @@ app.post("/api/chat", async (req, res) => {
           role: "system",
           content: "Исправь предыдущий ответ. Верни только готовый ответ пользователю на языке его сообщения. Удали любые внутренние планы, анализ, английские служебные фразы, пересказ запроса и маркеры модели. Не упоминай, что исправляешь текст. Не добавляй фактов, которых нет в исходном ответе или результатах поиска."
         };
-        const retryBody = containsImage
-          ? { ...requestBody, messages: [...messagesForModel, repairInstruction, { role: "assistant", content: reply }, { role: "user", content: "Выведи только чистый, законченный ответ." }] }
-          : { ...requestBody, input: [...messagesForModel, repairInstruction, { role: "assistant", content: reply }, { role: "user", content: "Выведи только чистый, законченный ответ." }] };
+        const repairMessages = [...messagesForModel, repairInstruction, { role: "assistant", content: reply }, { role: "user", content: "Выведи только чистый, законченный ответ." }];
+        const retryBody = provider === "OpenAI"
+          ? { ...requestBody, input: toOpenAIInput(repairMessages) }
+          : containsImage ? { ...requestBody, messages: repairMessages } : { ...requestBody, input: repairMessages };
         const retry = await fetch(requestUrl, {
           method: "POST",
-          headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
+          headers: requestHeaders,
           body: JSON.stringify(retryBody),
           signal: AbortSignal.timeout(45000)
         });
@@ -533,7 +558,8 @@ app.post("/api/chat", async (req, res) => {
 
     return res.json({
       reply,
-      model,
+      model: activeModel,
+      provider,
       reasoningEffort: containsImage ? null : reasoningEffort,
       searchResults,
       webSearchTriggered: searchResults.length > 0,
