@@ -122,37 +122,79 @@ app.post("/api/generate-image", async (req, res) => {
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
       encodeURIComponent(accountId) +
       "/ai/run/@cf/black-forest-labs/flux-1-schnell";
-    const upstream = await fetch(endpoint, {
+    const requestModel = (text) => fetch(endpoint, {
       method: "POST",
       headers: {
         "Authorization": "Bearer " + apiToken,
         "Content-Type": "application/json",
         "Accept": "application/json, image/jpeg, image/png"
       },
-      body: JSON.stringify({ prompt, steps: 8 }),
+      body: JSON.stringify({ prompt: text, steps: 8 }),
       signal: AbortSignal.timeout(120000)
     });
+    const readError = (data, status) => data.errors?.map((item) => item.message).filter(Boolean).join("; ")
+      || data.error?.message || data.error || ("HTTP " + status);
 
-    const contentType = upstream.headers.get("content-type") || "";
+    let upstream = await requestModel(prompt);
+    let contentType = upstream.headers.get("content-type") || "";
+    let data = null;
+
+    // Some Cloudflare models require their terms to be accepted once per account.
+    // If the first real request returns the agreement notice, accept it and retry
+    // the user's original prompt rather than showing the notice as a generation error.
+    if (!contentType.includes("image/")) {
+      const firstBody = await upstream.text();
+      try { data = firstBody ? JSON.parse(firstBody) : {}; }
+      catch {
+        console.error("Image generation returned non-JSON:", firstBody.slice(0, 500));
+        return res.status(502).json({ error: "Cloudflare вернул неожиданный ответ вместо изображения. Проверь логи сервиса Render." });
+      }
+      const firstDetail = readError(data, upstream.status);
+      const needsAgreement = /model agreement/i.test(firstDetail)
+        || (/thank you for agreeing to this model's terms/i.test(firstDetail) && /you may now use the model/i.test(firstDetail));
+      if (needsAgreement) {
+        const accepted = await requestModel("agree");
+        const acceptedBody = await accepted.text();
+        let acceptedData = {};
+        try { acceptedData = acceptedBody ? JSON.parse(acceptedBody) : {}; } catch {}
+        const acceptedDetail = readError(acceptedData, accepted.status);
+        const agreementConfirmed = /thank you for agreeing to this model's terms/i.test(acceptedDetail)
+          && /you may now use the model/i.test(acceptedDetail);
+        if ((!accepted.ok || acceptedData.success === false) && !agreementConfirmed) {
+          console.error("Image model agreement failed:", { status: accepted.status, detail: acceptedDetail });
+          return res.status(502).json({ error: "Не удалось активировать модель создания изображений в Cloudflare: " + String(acceptedDetail).slice(0, 350) });
+        }
+        upstream = await requestModel(prompt);
+        contentType = upstream.headers.get("content-type") || "";
+        data = null;
+        if (!contentType.includes("image/")) {
+          const retryBody = await upstream.text();
+          try { data = retryBody ? JSON.parse(retryBody) : {}; }
+          catch {
+            console.error("Image generation retry returned non-JSON:", retryBody.slice(0, 500));
+            return res.status(502).json({ error: "Cloudflare вернул неожиданный ответ после активации модели." });
+          }
+        }
+      }
+    }
+
     let imageBase64 = "";
-
-    // Workers AI normally returns { result: { image: "<base64>" } }.
-    // Also accept a raw image body in case the API returns image bytes directly.
+    let mimeType = "image/jpeg";
     if (contentType.includes("image/")) {
       const bytes = Buffer.from(await upstream.arrayBuffer());
       imageBase64 = bytes.toString("base64");
+      mimeType = contentType.split(";")[0].trim() || mimeType;
     } else {
-      const rawBody = await upstream.text();
-      let data = {};
-      try { data = rawBody ? JSON.parse(rawBody) : {}; }
-      catch {
-        console.error("Image generation returned non-JSON:", rawBody.slice(0, 500));
-        return res.status(502).json({ error: "Cloudflare вернул неожиданный ответ вместо изображения. Проверь логи сервиса Render." });
+      if (!data) {
+        const rawBody = await upstream.text();
+        try { data = rawBody ? JSON.parse(rawBody) : {}; }
+        catch {
+          console.error("Image generation returned non-JSON:", rawBody.slice(0, 500));
+          return res.status(502).json({ error: "Cloudflare вернул неожиданный ответ вместо изображения." });
+        }
       }
-
       if (!upstream.ok || data.success === false) {
-        const detail = data.errors?.map((item) => item.message).filter(Boolean).join("; ")
-          || data.error?.message || data.error || ("HTTP " + upstream.status);
+        const detail = readError(data, upstream.status);
         console.error("Image generation failed:", { status: upstream.status, detail });
         if (upstream.status === 401 || upstream.status === 403) {
           return res.status(502).json({ error: "Cloudflare отклонил API-токен. Проверь разрешения Workers AI и Account ID в Render." });
@@ -160,9 +202,8 @@ app.post("/api/generate-image", async (req, res) => {
         if (upstream.status === 429) {
           return res.status(429).json({ error: "Cloudflare временно ограничил генерацию изображений. Попробуй позже." });
         }
-        return res.status(502).json({ error: "Cloudflare не смог создать изображение: " + String(detail).slice(0, 500) });
+        return res.status(502).json({ error: "Cloudflare не смог создать изображение: " + String(detail).slice(0, 450) });
       }
-
       imageBase64 = data.result?.image || data.image || "";
     }
 
@@ -172,11 +213,11 @@ app.post("/api/generate-image", async (req, res) => {
     }
     if (typeof imageBase64 !== "string" || !imageBase64.length) {
       console.error("Image generation returned no image; content-type:", contentType);
-      return res.status(502).json({ error: "Cloudflare ответил, но не прислал изображение. Проверь лимиты и доступность модели FLUX в Cloudflare." });
+      return res.status(502).json({ error: "Cloudflare ответил, но не прислал изображение. Проверь лимиты и доступность модели FLUX." });
     }
 
     return res.json({
-      image: "data:image/jpeg;base64," + imageBase64,
+      image: "data:" + mimeType + ";base64," + imageBase64,
       model: "@cf/black-forest-labs/flux-1-schnell"
     });
   } catch (error) {
