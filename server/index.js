@@ -22,7 +22,7 @@ let visionLicenseAccepted = false;
 
 function validImageData(value) {
   if (typeof value !== "string" || value.length > 7_000_000) return false;
-  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+  return /^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
 }
 function hasImage(content) {
   return Array.isArray(content) && content.some((part) =>
@@ -90,10 +90,16 @@ app.post("/api/chat", async (req, res) => {
         body: JSON.stringify({ prompt: "agree" })
       });
       const acceptData = await acceptResponse.json().catch(() => ({}));
-      if (!acceptResponse.ok || acceptData.success === false) {
-        const detail = acceptData.errors?.map((e) => e.message).filter(Boolean).join("; ") || "Не удалось активировать модель для анализа изображений";
-        console.error("Vision model activation failed:", { status: acceptResponse.status, detail });
-        return res.status(502).json({ error: "Не удалось включить анализ изображений в Cloudflare: " + detail });
+      const detail = acceptData.errors?.map((e) => e.message).filter(Boolean).join("; ") || "";
+      // Cloudflare may return its successful license-agreement confirmation inside
+      // an errors array (and with a non-2xx status). Treat that exact confirmation
+      // as success so the actual image request can proceed.
+      const agreementAccepted = /thank you for agreeing to this model's terms/i.test(detail)
+        && /you may now use the model/i.test(detail);
+      if ((!acceptResponse.ok || acceptData.success === false) && !agreementAccepted) {
+        const message = detail || "Не удалось активировать модель для анализа изображений";
+        console.error("Vision model activation failed:", { status: acceptResponse.status, detail: message });
+        return res.status(502).json({ error: "Не удалось включить анализ изображений в Cloudflare: " + message });
       }
       visionLicenseAccepted = true;
     }
