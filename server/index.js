@@ -22,19 +22,21 @@ app.post("/api/chat", async (req, res) => {
       return res.status(400).json({ error: "Сообщение пустое или слишком длинное." });
     }
 
-    if (!process.env.GROQ_API_KEY) {
+    // Trim accidental spaces/newlines copied along with the secret.
+    const groqApiKey = process.env.GROQ_API_KEY?.trim();
+    if (!groqApiKey) {
       return res.status(503).json({
         error: "Бесплатный ИИ ещё не подключён. Добавьте GROQ_API_KEY в переменные окружения Render."
       });
     }
 
     const client = new OpenAI({
-      apiKey: process.env.GROQ_API_KEY,
+      apiKey: groqApiKey,
       baseURL: "https://api.groq.com/openai/v1"
     });
 
     const response = await client.chat.completions.create({
-      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b",
       messages: [
         {
           role: "system",
@@ -48,11 +50,16 @@ app.post("/api/chat", async (req, res) => {
     const reply = response.choices?.[0]?.message?.content;
     res.json({ reply: reply || "Не удалось получить текстовый ответ." });
   } catch (error) {
-    console.error("Smart AI request failed:", error?.message || error);
+    // Never log the API key or request headers.
+    console.error("Smart AI request failed:", {
+      status: error?.status || null,
+      code: error?.code || null,
+      message: error?.message || "Unknown error"
+    });
 
     if (error?.status === 401) {
       return res.status(503).json({
-        error: "Groq не принимает API-ключ. Проверьте GROQ_API_KEY в настройках Render."
+        error: "Groq отклонил ключ (401). Проверьте, что в Render сохранён действующий ключ из Groq Console, без кавычек и пробелов."
       });
     }
     if (error?.status === 429) {
