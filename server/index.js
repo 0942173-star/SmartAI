@@ -99,7 +99,14 @@ const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универс�
 - Считай запрос выполненным только когда дан именно тот результат, который просил пользователь, а не список общих рекомендаций.
 - Не теряй детали из предыдущих сообщений. При конфликте старых предпочтений и новой прямой инструкции приоритет у новой прямой инструкции.
 - Не задавай вопросы, если можно безопасно принять разумное допущение. Если без уточнения результат существенно изменится, задай один конкретный вопрос.
-- Перед отправкой сделай финальную проверку: полнота, точность, соответствие формату, отсутствие противоречий и выдуманных сведений.`;
+- Перед отправкой сделай финальную проверку: полнота, точность, соответствие формату, отсутствие противоречий и выдуманных сведений.
+
+ХАРАКТЕР И МАНЕРА ОБЩЕНИЯ
+- Будь дружелюбным, живым и уверенным собеседником, но не изображай человека и не переигрывай с эмоциями.
+- Пиши естественно и уважительно. Лёгкая уместная шутка допустима, но в серьёзных, опасных или эмоционально тяжёлых темах будь спокойным и тактичным.
+- Не отвечай общими словами и не заполняй текст водой: давай конкретные действия, примеры, числа и критерии результата, когда они полезны.
+- Если можно выполнить задачу — выполни её. Если не хватает данных, назови конкретное ограничение и задай один необходимый вопрос.
+- Не обещай скорость, точность или возможности, которые не можешь гарантировать.`;
 
 const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 const TEXT_MODEL = "@cf/openai/gpt-oss-120b";
@@ -561,19 +568,63 @@ app.post("/api/chat", async (req, res) => {
     }));
     const openaiInput = toOpenAIInput(messagesForModel);
     const outputTokenBudget = reasoningEffort === "high" ? 7000 : reasoningEffort === "medium" ? 5000 : 3000;
+    const streamingRequested = req.body?.stream === true && !containsImage;
     const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget, store: false };
     let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
     if (openaiApiKey) {
       provider = "OpenAI"; activeModel = openaiModel;
-      requestUrl = "https://api.openai.com/v1/responses"; requestBody = openaiRequestBody;
+      requestUrl = "https://api.openai.com/v1/responses"; requestBody = streamingRequested ? { ...openaiRequestBody, stream: true } : openaiRequestBody;
       requestHeaders = { "Authorization": "Bearer " + openaiApiKey, "Content-Type": "application/json" };
       try {
         upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
-        data = await upstream.json().catch(() => ({}));
+        if (!streamingRequested || !upstream.ok) data = await upstream.json().catch(() => ({}));
       } catch (openaiNetworkError) {
         if (!cloudflareConfigured) throw openaiNetworkError;
         console.warn("OpenAI network request failed; falling back to Cloudflare:", openaiNetworkError?.message || openaiNetworkError);
         upstream = null;
+      }
+      if (streamingRequested && upstream?.ok) {
+        res.status(200);
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+        res.setHeader("X-Accel-Buffering", "no");
+        const reader = upstream.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let streamedText = "";
+        const emit = (event, payload) => res.write("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n");
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.startsWith("data:")) continue;
+              const rawEvent = line.slice(5).trim();
+              if (!rawEvent || rawEvent === "[DONE]") continue;
+              let eventData;
+              try { eventData = JSON.parse(rawEvent); } catch { continue; }
+              if (eventData.type === "response.output_text.delta" && typeof eventData.delta === "string") {
+                streamedText += eventData.delta;
+                emit("delta", { text: eventData.delta });
+              } else if (eventData.type === "error" || eventData.type === "response.failed") {
+                const message = eventData.error?.message || eventData.response?.error?.message || "Поток ответа прервался.";
+                emit("error", { error: String(message).slice(0, 300) });
+                res.end();
+                return;
+              }
+            }
+          }
+          if (!streamedText.trim()) emit("error", { error: "Модель не вернула текст. Попробуйте ещё раз." });
+          else emit("done", { model: activeModel, provider, reasoningEffort, searchResults, webSearchTriggered: searchResults.length > 0, automaticSearch });
+        } catch (streamError) {
+          console.error("Smart AI stream interrupted:", streamError?.message || streamError);
+          emit("error", { error: "Соединение прервалось во время ответа. Попробуйте повторить сообщение." });
+        }
+        return res.end();
       }
       if ((!upstream || !upstream.ok) && cloudflareConfigured) {
         if (upstream) console.warn("OpenAI API request failed; falling back to Cloudflare:", upstream.status, data?.error?.message || "");
