@@ -90,9 +90,9 @@ function estimateReasoningEffort(query, requested = "medium") {
   const text = String(query || "").trim();
   const base = ["low", "medium", "high"].includes(requested) ? requested : "medium";
   const complexitySignals = [
-    /\\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step)\\b/i,
+    /\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step)\b/i,
     /(сравни|сравнение|проанализ|исследу|отлад|архитектур|стратег|оцени|рассчитай|докажи|спроектируй|составь план|пошагов|подробно|несколько вариантов)/i,
-    /(?:\\b\\d{2,}\\b|таблиц|формул|код|ошибк|лог|услови|ограничени)/i
+    /(?:\b\d{2,}\b|таблиц|формул|код|ошибк|лог|услови|ограничени)/i
   ];
   const complex = text.length > 900 || complexitySignals.filter(pattern => pattern.test(text)).length >= 2;
   const veryComplex = text.length > 2400 ||
