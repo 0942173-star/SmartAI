@@ -780,10 +780,23 @@ async function send(){
  conversation.push({role:'user',content});persistCurrent();input.value='';attachedTextFile='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
  const pending=add('Готовлю ответ…','bot');
  try{
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):'',conversationSummary:(chats.find(c=>c.id===currentChatId)?.summary||'').slice(0,2200)}})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
-  const replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),stream:true,settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):'',conversationSummary:(chats.find(c=>c.id===currentChatId)?.summary||'').slice(0,2200)}})});
+  if(!response.ok){const errorData=await response.json().catch(()=>({}));throw new Error(errorData.error||('Ошибка сервера: '+response.status))}
+  let data={},replyText='';
+  if((response.headers.get('content-type')||'').includes('text/event-stream')){
+   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+   const consume=block=>{let eventName='message',payload='';for(const line of block.split(/\\r?\\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))payload+=line.slice(5).trim()}
+    if(!payload)return;let item;try{item=JSON.parse(payload)}catch{return}
+    if(eventName==='delta'&&typeof item.text==='string'){replyText+=item.text;pending.textContent=replyText;scrollChat()}
+    else if(eventName==='done')data=item;
+    else if(eventName==='error')throw new Error(item.error||'Поток ответа прервался. Попробуй ещё раз.');
+   };
+   while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const blocks=buffer.split(/\\r?\\n\\r?\\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block)}
+   if(buffer.trim())consume(buffer);
+   if(!replyText.trim())throw new Error('Модель не вернула ответ. Попробуй ещё раз.');
+  }else{
+   data=await response.json().catch(()=>({}));replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
+  }
   if(Array.isArray(data.searchResults)&&data.searchResults.length){
    const sources=document.createElement('div');sources.style.cssText='margin-top:10px;padding-top:8px;border-top:1px solid #46516a;font-size:12px';
    const label=document.createElement('div');label.textContent='Источники:';label.style.fontWeight='bold';sources.appendChild(label);
