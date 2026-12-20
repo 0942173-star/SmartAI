@@ -87,7 +87,9 @@ const serverQualityChecks = [
   ["SSE stream response mode", "text/event-stream; charset=utf-8"],
 
 
-  ["conversational assistant personality", "ХАРАКТЕР И МАНЕРА ОБЩЕНИЯ"]
+  ["conversational assistant personality", "ХАРАКТЕР И МАНЕРА ОБЩЕНИЯ"],
+  ["no internal search/tool command leakage", "search web|search the web|browser search"],
+  ["internal search JSON leak detection", "top_n|source"]
 ];
 for (const [label, marker] of serverQualityChecks) {
   if (!server.includes(marker)) fail("Missing server quality feature: " + label);
@@ -96,7 +98,12 @@ for (const [label, marker] of serverQualityChecks) {
 const clientQualityChecks = [
   ["manual summarize command", "/summarize"],
   ["streaming enabled in chat client", "stream:true"],
-  ["friendly network error handling", "Похоже, пропало соединение"]
+  ["friendly network error handling", "Похоже, пропало соединение"],
+  ["clickable word correction UI", "function renderClickableWords"],
+  ["AI word correction request", "requestWordCorrection"],
+  ["word correction apply action", "Заменить на"],
+  ["polished clickable source cards", "sourcesPanel"],
+  ["safe source URL rendering", "parsedUrl.protocol"]
 ];
 for (const [label, marker] of clientQualityChecks) {
   if (!html.includes(marker)) fail("Missing client quality feature: " + label);
