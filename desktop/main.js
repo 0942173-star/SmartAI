@@ -97,7 +97,7 @@ async function downloadActionsUpdate() {
     sendUpdateStatus("downloading", "Получаем установщик версии из последней сборки GitHub Actions…");
     const release = await githubJson(`${API}/repos/${REPO}/releases/tags/v${availableArtifact.version}`);
     const asset = (release.assets || []).find(item =>
-      /^Smart-AI-Setup-.*\\.exe$/i.test(item.name)
+      /^Smart AI Setup .*\\.exe$/i.test(item.name)
     );
     if (!asset || !asset.browser_download_url) {
       throw new Error("Сборка Actions найдена, но установщик этой версии ещё не опубликован. Повторите проверку чуть позже.");
