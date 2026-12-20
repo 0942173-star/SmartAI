@@ -3,6 +3,7 @@ name: Build Smart AI for Windows
 on:
   workflow_dispatch:
   push:
+    branches: ["main"]
     tags: ["v*"]
 
 permissions:
