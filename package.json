@@ -23,7 +23,8 @@
       "desktop/**/*",
       "app/src/main/assets/index.html",
       "package.json",
-      "desktop/preload.js"
+      "desktop/preload.js",
+      "app/src/main/assets/smartai-icon.svg"
     ],
     "win": {
       "target": [
