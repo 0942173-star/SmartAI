@@ -94,34 +94,29 @@ function compareVersions(a, b) {
 async function downloadActionsUpdate() {
   if (!availableArtifact) return { ok: false, message: "Сначала проверьте наличие обновлений." };
   try {
-    sendUpdateStatus("downloading", "Скачиваем артефакт Windows из GitHub Actions…");
-    const url = `${API}/repos/${REPO}/actions/artifacts/${availableArtifact.id}/zip`;
-    const response = await fetch(url, {
-      headers: { ...API_HEADERS, Accept: "application/vnd.github+json" },
+    sendUpdateStatus("downloading", "Получаем установщик версии из последней сборки GitHub Actions…");
+    const release = await githubJson(`${API}/repos/${REPO}/releases/tags/v${availableArtifact.version}`);
+    const asset = (release.assets || []).find(item =>
+      /^Smart-AI-Setup-.*\\.exe$/i.test(item.name)
+    );
+    if (!asset || !asset.browser_download_url) {
+      throw new Error("Сборка Actions найдена, но установщик этой версии ещё не опубликован. Повторите проверку чуть позже.");
+    }
+    const response = await fetch(asset.browser_download_url, {
+      headers: { "User-Agent": "SmartAI-Desktop-Updater" },
       redirect: "follow",
-      signal: AbortSignal.timeout(180000)
+      signal: AbortSignal.timeout(300000)
     });
-    if (!response.ok) throw new Error(`GitHub не отдал артефакт: HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Не удалось скачать установщик: HTTP ${response.status}`);
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length < 1000) throw new Error("Скачанный артефакт пустой или повреждён.");
+    if (bytes.length < 1000000 || bytes.subarray(0, 2).toString() !== "MZ") {
+      throw new Error("Скачанный установщик повреждён или не является Windows EXE.");
+    }
     const updateDir = path.join(os.tmpdir(), "SmartAI-Action-Update");
-    await fs.promises.rm(updateDir, { recursive: true, force: true });
     await fs.promises.mkdir(updateDir, { recursive: true });
-    const zipPath = path.join(updateDir, "SmartAI-Windows.zip");
-    await fs.promises.writeFile(zipPath, bytes);
-    sendUpdateStatus("downloading", "Распаковываем установщик…");
-    await new Promise((resolve, reject) => {
-      execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-        "Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] -Force",
-        zipPath, updateDir
-      ], { windowsHide: true }, error => error ? reject(error) : resolve());
-    });
-    const files = await fs.promises.readdir(updateDir, { recursive: true });
-    const installerName = files.find(name => /^Smart-AI-Setup-.*\.exe$/i.test(String(name)));
-    if (!installerName) throw new Error("В артефакте Actions не найден Smart-AI-Setup-*.exe.");
-    downloadedInstaller = path.join(updateDir, installerName);
-    await fs.promises.access(downloadedInstaller, fs.constants.R_OK);
-    sendUpdateStatus("downloaded", `Установщик версии ${availableArtifact.version} скачан из GitHub Actions. Нажмите «Перезапустить и установить».`);
+    downloadedInstaller = path.join(updateDir, asset.name);
+    await fs.promises.writeFile(downloadedInstaller, bytes);
+    sendUpdateStatus("downloaded", `Установщик версии ${availableArtifact.version} скачан. Нажмите «Перезапустить и установить».`);
     return { ok: true };
   } catch (error) {
     sendUpdateStatus("error", `Ошибка скачивания обновления: ${error.message}`);
