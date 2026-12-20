@@ -770,7 +770,7 @@ async function summarizeCurrentChat(){
 
 async function send(){
  const v=input.value.trim()+attachedTextFile;if((!v&&!selectedImage)||sendButton.disabled)return;
- if(/^\\/summarize(?:\\s|$)/i.test(input.value.trim())){input.value='';attachedTextFile='';await summarizeCurrentChat();return}
+ if(/^\/summarize(?:\s|$)/i.test(input.value.trim())){input.value='';attachedTextFile='';await summarizeCurrentChat();return}
  if(imageGenerationMode){if(selectedImage){hint.textContent='Сначала убери прикреплённое фото: генерация пока работает по описанию.';return}return generateImage(v)}
  const imageData=selectedImage;const messageText=v||(imageData?'Посмотри на это изображение и подробно опиши, что на нём.':'');
  const w=document.getElementById('welcome');if(w)w.remove();
