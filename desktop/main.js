@@ -38,21 +38,28 @@ async function checkActionsUpdate() {
   }
   try {
     sendUpdateStatus("checking", `Проверяем GitHub Releases… Текущая версия: ${app.getVersion()}.`);
-    const release = await githubJson(`${API}/repos/${REPO}/releases/latest`);
-    const remoteVersion = String(release.tag_name || "").replace(/^v/i, "");
-    if (!remoteVersion) throw new Error("В последнем релизе GitHub не указана версия.");
+    // Avoid the mutable /releases/latest pointer; overlapping release workflows can leave it stale.
+    const releases = await githubJson(`${API}/repos/${REPO}/releases?per_page=30`);
+    const candidates = (Array.isArray(releases) ? releases : [])
+      .filter(item => !item.draft && !item.prerelease)
+      .map(item => ({
+        release: item,
+        version: String(item.tag_name || "").replace(/^v/i, ""),
+        asset: (item.assets || []).find(file =>
+          /^Smart[ .]AI[ .]Setup[ .].*\\.exe$/i.test(file.name) && file.browser_download_url
+        )
+      }))
+      .filter(item => item.version && item.asset)
+      .sort((left, right) => compareVersions(right.version, left.version));
+    const newest = candidates[0];
+    if (!newest) throw new Error("Не найден опубликованный Windows-установщик в GitHub Releases.");
+    const remoteVersion = newest.version;
     if (compareVersions(remoteVersion, app.getVersion()) <= 0) {
       availableArtifact = null;
       sendUpdateStatus("current", `Установлена последняя версия Smart AI (${app.getVersion()}).`);
       return { ok: true, available: false, version: app.getVersion() };
     }
-    const asset = (release.assets || []).find(item =>
-      /^Smart[ .]AI[ .]Setup[ .].*\.exe$/i.test(item.name)
-    );
-    if (!asset || !asset.browser_download_url) {
-      throw new Error(`Релиз ${remoteVersion} найден, но Windows-установщик ещё не опубликован.`);
-    }
-    availableArtifact = { version: remoteVersion, downloadUrl: asset.browser_download_url, assetName: asset.name };
+    availableArtifact = { version: remoteVersion, downloadUrl: newest.asset.browser_download_url, assetName: newest.asset.name };
     sendUpdateStatus("available", `Доступно обновление ${remoteVersion}. Нажмите «Скачать обновление».`);
     return { ok: true, available: true, version: remoteVersion };
   } catch (error) {
