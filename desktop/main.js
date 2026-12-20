@@ -33,50 +33,30 @@ async function githubJson(url) {
 
 async function checkActionsUpdate() {
   if (!app.isPackaged) {
-    sendUpdateStatus("error", "Обновления Actions доступны только в установленной Windows-версии.");
+    sendUpdateStatus("error", "Обновления доступны только в установленной Windows-версии.");
     return { ok: false, message: "Запустите установленную версию Smart AI." };
   }
   try {
-    sendUpdateStatus("checking", `Ищем последнюю успешную сборку GitHub Actions… Текущая версия: ${app.getVersion()}.`);
-    const runsData = await githubJson(`${API}/repos/${REPO}/actions/runs?branch=main&status=completed&per_page=50`);
-    const runs = (runsData.workflow_runs || []).filter(run =>
-      run.name === "Build Smart AI for Windows" &&
-      run.conclusion === "success" &&
-      run.head_branch === "main"
-    );
-    if (!runs.length) throw new Error("Не найдена успешная Windows-сборка в Actions.");
-    const run = runs[0];
-
-    const versionResponse = await fetch(`https://raw.githubusercontent.com/${REPO}/${run.head_sha}/package.json`, {
-      headers: { "User-Agent": "SmartAI-Desktop-Updater" },
-      signal: AbortSignal.timeout(20000)
-    });
-    if (!versionResponse.ok) throw new Error("Не удалось прочитать версию из выбранной сборки.");
-    const buildPackage = await versionResponse.json();
-    const remoteVersion = String(buildPackage.version || "");
-    if (!remoteVersion) throw new Error("В сборке Actions не указана версия.");
-
-    if (remoteVersion === app.getVersion()) {
-      availableArtifact = null;
-      sendUpdateStatus("current", `Установлена последняя версия из GitHub Actions (${app.getVersion()}).`);
-      return { ok: true, available: false, version: app.getVersion() };
-    }
+    sendUpdateStatus("checking", `Проверяем GitHub Releases… Текущая версия: ${app.getVersion()}.`);
+    const release = await githubJson(`${API}/repos/${REPO}/releases/latest`);
+    const remoteVersion = String(release.tag_name || "").replace(/^v/i, "");
+    if (!remoteVersion) throw new Error("В последнем релизе GitHub не указана версия.");
     if (compareVersions(remoteVersion, app.getVersion()) <= 0) {
       availableArtifact = null;
-      sendUpdateStatus("current", `В Actions найдена сборка ${remoteVersion}, но она не новее установленной ${app.getVersion()}.`);
+      sendUpdateStatus("current", `Установлена последняя версия Smart AI (${app.getVersion()}).`);
       return { ok: true, available: false, version: app.getVersion() };
     }
-
-    const artifactsData = await githubJson(`${API}/repos/${REPO}/actions/runs/${run.id}/artifacts`);
-    const artifact = (artifactsData.artifacts || []).find(item =>
-      item.name === "SmartAI-Windows" && !item.expired
+    const asset = (release.assets || []).find(item =>
+      /^Smart[ .]AI[ .]Setup[ .].*\.exe$/i.test(item.name)
     );
-    if (!artifact) throw new Error("Успешная сборка найдена, но её артефакт SmartAI-Windows отсутствует или истёк.");
-    availableArtifact = { id: artifact.id, version: remoteVersion, runId: run.id };
-    sendUpdateStatus("available", `В GitHub Actions найдена новая версия ${remoteVersion}. Нажмите «Скачать обновление».`);
+    if (!asset || !asset.browser_download_url) {
+      throw new Error(`Релиз ${remoteVersion} найден, но Windows-установщик ещё не опубликован.`);
+    }
+    availableArtifact = { version: remoteVersion, downloadUrl: asset.browser_download_url, assetName: asset.name };
+    sendUpdateStatus("available", `Доступно обновление ${remoteVersion}. Нажмите «Скачать обновление».`);
     return { ok: true, available: true, version: remoteVersion };
   } catch (error) {
-    sendUpdateStatus("error", `Не удалось проверить GitHub Actions: ${error.message}`);
+    sendUpdateStatus("error", `Не удалось проверить обновления: ${error.message}`);
     return { ok: false, message: error.message };
   }
 }
@@ -94,29 +74,22 @@ function compareVersions(a, b) {
 async function downloadActionsUpdate() {
   if (!availableArtifact) return { ok: false, message: "Сначала проверьте наличие обновлений." };
   try {
-    sendUpdateStatus("downloading", "Получаем установщик версии из последней сборки GitHub Actions…");
-    const release = await githubJson(`${API}/repos/${REPO}/releases/tags/v${availableArtifact.version}`);
-    const asset = (release.assets || []).find(item =>
-      /^Smart[ .]AI[ .]Setup[ .].*\.exe$/i.test(item.name)
-    );
-    if (!asset || !asset.browser_download_url) {
-      throw new Error("Сборка Actions найдена, но установщик этой версии ещё не опубликован. Повторите проверку чуть позже.");
-    }
-    const response = await fetch(asset.browser_download_url, {
+    sendUpdateStatus("downloading", `Скачиваем Smart AI ${availableArtifact.version}…`);
+    const response = await fetch(availableArtifact.downloadUrl, {
       headers: { "User-Agent": "SmartAI-Desktop-Updater" },
       redirect: "follow",
       signal: AbortSignal.timeout(300000)
     });
-    if (!response.ok) throw new Error(`Не удалось скачать установщик: HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`GitHub не отдал установщик: HTTP ${response.status}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length < 1000000 || bytes.subarray(0, 2).toString() !== "MZ") {
-      throw new Error("Скачанный установщик повреждён или не является Windows EXE.");
+      throw new Error("Скачанный файл повреждён или не является Windows EXE.");
     }
     const updateDir = path.join(os.tmpdir(), "SmartAI-Action-Update");
     await fs.promises.mkdir(updateDir, { recursive: true });
-    downloadedInstaller = path.join(updateDir, asset.name);
+    downloadedInstaller = path.join(updateDir, availableArtifact.assetName);
     await fs.promises.writeFile(downloadedInstaller, bytes);
-    sendUpdateStatus("downloaded", `Установщик версии ${availableArtifact.version} скачан. Нажмите «Перезапустить и установить».`);
+    sendUpdateStatus("downloaded", `Smart AI ${availableArtifact.version} скачан. Нажмите «Перезапустить и установить».`);
     return { ok: true };
   } catch (error) {
     sendUpdateStatus("error", `Ошибка скачивания обновления: ${error.message}`);
@@ -130,13 +103,10 @@ function configureAutoUpdater() {
   ipcMain.handle("smartai:install-update", () => {
     if (!downloadedInstaller) return { ok: false, message: "Сначала скачайте обновление." };
     const installer = downloadedInstaller;
-    sendUpdateStatus("installing", "Закрываем Smart AI и запускаем установщик…");
+    sendUpdateStatus("installing", "Запускаем установщик Smart AI…");
+    const child = execFile(installer, [], { detached: true, windowsHide: false, stdio: "ignore" });
+    child.unref();
     app.quit();
-    setTimeout(() => {
-      execFile(installer, [], { windowsHide: false }, error => {
-        if (error) sendUpdateStatus("error", `Не удалось запустить установщик: ${error.message}`);
-      });
-    }, 1500);
     return { ok: true };
   });
 }
