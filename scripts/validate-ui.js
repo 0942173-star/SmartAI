@@ -12,7 +12,7 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-const scriptBlocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const scriptBlocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 if (!scriptBlocks.length) fail("No inline JavaScript was found.");
 for (let i = 0; i < scriptBlocks.length; i++) {
   try {
@@ -24,11 +24,11 @@ for (let i = 0; i < scriptBlocks.length; i++) {
 
 const markupEnd = html.indexOf("<script");
 const markup = markupEnd >= 0 ? html.slice(0, markupEnd) : html;
-const ids = [...markup.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const ids = [...markup.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
 if (duplicates.length) fail("Duplicate HTML ids: " + duplicates.join(", "));
 
-const references = [...new Set([...html.matchAll(/getElementById\\(['"]([^'"]+)['"]\\)/g)].map(match => match[1]))];
+const references = [...new Set([...html.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)].map(match => match[1]))];
 const missing = references.filter(id => !ids.includes(id));
 if (missing.length) fail("getElementById references missing elements: " + missing.join(", "));
 
