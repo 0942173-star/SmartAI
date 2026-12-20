@@ -11,8 +11,7 @@
   },
   "devDependencies": {
     "electron": "34.2.0",
-    "electron-builder": "26.0.12",
-    "electron-updater": "^6.6.2"
+    "electron-builder": "26.0.12"
   },
   "build": {
     "appId": "com.smartai.desktop",
@@ -49,6 +48,7 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "openai": "^4.86.1"
+    "openai": "^4.86.1",
+    "electron-updater": "^6.6.2"
   }
 }
