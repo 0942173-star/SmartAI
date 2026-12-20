@@ -1,12 +1,12 @@
 {
   "name": "smart-ai-desktop",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Smart AI desktop app for Windows",
   "main": "desktop/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis --publish always",
+    "build:win": "electron-builder --win nsis",
     "start:server": "node server/index.js"
   },
   "devDependencies": {
