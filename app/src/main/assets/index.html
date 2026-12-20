@@ -750,8 +750,27 @@ async function generateImage(prompt){
  finally{sendButton.disabled=false;attachButton.disabled=false;imageModeButton.disabled=false;input.focus();scrollChat()}
 }
 
+
+async function summarizeCurrentChat(){
+ if(!conversation.length){hint.textContent='В этом чате пока нечего сохранять.';return}
+ sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Сжимаю историю диалога…';
+ try{
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   messages:[...conversation.slice(-40),{role:'user',content:'Создай компактное долговременное резюме этого диалога для продолжения в будущем. Сохрани цели, важные факты, предпочтения, принятые решения, незавершённые задачи и ограничения. Не додумывай. Не более 1800 символов. Верни только резюме.'}],
+   settings:{replyStyle:'short',reasoningEffort:'medium',webSearch:false,allowSwears:false}
+  })});
+  const d=await r.json().catch(()=>({}));if(!r.ok||!d.reply)throw new Error(d.error||'Не удалось создать резюме.');
+  let item=chats.find(c=>c.id===currentChatId);
+  if(!item){item={id:currentChatId||makeId(),title:'Новый чат',messages:conversation.slice(),updatedAt:Date.now()};currentChatId=item.id;chats.unshift(item)}
+  item.summary=d.reply.trim().slice(0,2200);item.updatedAt=Date.now();saveChats();renderHistory();
+  hint.textContent='Резюме сохранено. Smart AI сможет использовать его в продолжении этого чата.';
+ }catch(e){hint.textContent=e.message||'Не удалось сохранить резюме'}
+ finally{sendButton.disabled=false;attachButton.disabled=false;input.focus()}
+}
+
 async function send(){
  const v=input.value.trim()+attachedTextFile;if((!v&&!selectedImage)||sendButton.disabled)return;
+ if(/^\\/summarize(?:\\s|$)/i.test(input.value.trim())){input.value='';attachedTextFile='';await summarizeCurrentChat();return}
  if(imageGenerationMode){if(selectedImage){hint.textContent='Сначала убери прикреплённое фото: генерация пока работает по описанию.';return}return generateImage(v)}
  const imageData=selectedImage;const messageText=v||(imageData?'Посмотри на это изображение и подробно опиши, что на нём.':'');
  const w=document.getElementById('welcome');if(w)w.remove();
@@ -761,7 +780,7 @@ async function send(){
  conversation.push({role:'user',content});persistCurrent();input.value='';attachedTextFile='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
  const pending=add('Готовлю ответ…','bot');
  try{
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):''}})});
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):'',conversationSummary:(chats.find(c=>c.id===currentChatId)?.summary||'').slice(0,2200)}})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
   const replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
