@@ -1,6 +1,6 @@
 {
   "name": "smart-ai-desktop",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Smart AI desktop app for Windows",
   "main": "desktop/main.js",
   "private": true,
@@ -42,7 +42,6 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "openai": "^4.86.1",
-    "electron-updater": "^6.6.2"
+    "openai": "^4.86.1"
   }
 }
