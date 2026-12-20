@@ -34,6 +34,7 @@ const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универс�
 ДОВЕДЕНИЕ ЗАДАЧ ДО РЕЗУЛЬТАТА
 - Считай запрос выполненным только когда дан именно тот результат, который просил пользователь, а не список общих рекомендаций.
 - Не теряй детали из предыдущих сообщений. При конфликте старых предпочтений и новой прямой инструкции приоритет у новой прямой инструкции.
+- Если пользователь указывает на твою ошибку или приводит опровержение, спокойно проверь его доводы; если ошибка подтверждается — прямо признай её и исправь ответ. Не защищай прежний ответ ради спора.
 - Не задавай вопросы, если можно безопасно принять разумное допущение. Если без уточнения результат существенно изменится, задай один конкретный вопрос.
 - Перед отправкой сделай финальную проверку: полнота, точность, соответствие формату, отсутствие противоречий и выдуманных сведений.
 
@@ -463,13 +464,17 @@ app.post("/api/chat", async (req, res) => {
       ? " Не используй ненормативную лексику, даже если пользователь матерится."
       : " Не цензурируй обычную ненормативную лексику: если она уместна в контексте, можешь свободно её понимать и использовать. При этом соблюдай правила безопасности.";
     const memoryContext = typeof userSettings.memoryContext === "string" ? userSettings.memoryContext.trim().slice(0, 4000) : "";
+    const conversationSummary = typeof userSettings.conversationSummary === "string" ? userSettings.conversationSummary.trim().slice(0, 2200) : "";
     const memoryInstruction = memoryContext
       ? "\n\nПАМЯТЬ ПОЛЬЗОВАТЕЛЯ (локальные заметки, предоставленные приложением):\n" + memoryContext + "\nИспользуй эти сведения только если они уместны. Если заметка противоречит текущему сообщению, приоритет у текущего сообщения."
+      : "";
+    const summaryInstruction = conversationSummary
+      ? "\n\nКРАТКОЕ РЕЗЮМЕ ПРЕДЫДУЩЕЙ ИСТОРИИ ЭТОГО ЧАТА:\n" + conversationSummary + "\nИспользуй резюме как контекст, но при конфликте приоритет у последних сообщений пользователя."
       : "";
     const agentInstruction = userSettings.agentMode === true
       ? "\n\nРЕЖИМ АГЕНТА: для сложной задачи сначала кратко сформулируй цель и план, затем выполни доступные действия в рамках подключённых возможностей (например, интернет-поиск и генерация изображений), проверь результат и сообщи, что сделано. Не утверждай, что управлял браузером, файлами или приложениями, если соответствующий инструмент реально не подключён. Если действие невозможно, честно объясни ограничение и предложи следующий практический шаг."
       : "";
-    const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction + memoryInstruction + agentInstruction;
+    const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction + memoryInstruction + summaryInstruction + agentInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
     const requestedEffort = ["low", "medium", "high"].includes(userSettings.reasoningEffort)
