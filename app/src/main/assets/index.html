@@ -480,6 +480,29 @@ body.compact-mode .historyItem{min-height:31px!important;padding-top:6px!importa
 .msg.user{max-width:min(var(--message-width,88%),720px)!important}
 
 @media(max-width:760px){.entry #imageMode,.entry #agentModeButton{max-width:76px;overflow:hidden;text-overflow:ellipsis}.entry #voiceInput,.entry #speakLast{display:none!important}}
+
+/* Polished source cards and click-to-correct words */
+.msg.bot{position:relative}
+.clickable-word{cursor:pointer;border-radius:3px;text-decoration:underline;text-decoration-color:#8295b8;text-decoration-style:dotted;text-underline-offset:3px;transition:background .15s,color .15s}
+.clickable-word:hover{background:#667eea2b;color:#d7ddff;text-decoration-color:#a9b7ff}
+.wordFixPopover{position:fixed;z-index:1000;min-width:190px;max-width:min(300px,calc(100vw - 24px));padding:10px;border:1px solid #465574;border-radius:13px;background:#172131;box-shadow:0 14px 40px #0009;color:#eef3ff;font-size:13px}
+.wordFixPopover button{display:block;width:100%;padding:9px 10px;margin-top:6px;border:1px solid #53658a;border-radius:9px;background:#273650;color:#f5f7ff;text-align:left;cursor:pointer}
+.wordFixPopover button.primary{background:#5c68d8;border-color:#7f8bff}
+.wordFixPopover .wordFixLabel{color:#aab8d0;font-size:11px;padding:2px 3px}
+.sourcesPanel{margin-top:14px;padding:12px;border:1px solid #303e52;border-radius:12px;background:rgba(12,18,28,.62);font-size:12px}
+.sourcesHeading{display:flex;align-items:center;gap:7px;margin-bottom:8px;color:#cbd6e8;font-weight:700;letter-spacing:.02em}
+.sourceItem{display:flex;align-items:flex-start;gap:9px;padding:9px 2px;border-top:1px solid #ffffff10}
+.sourceNumber{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#28364d;color:#b9c9ed;font-size:11px}
+.sourceInfo{min-width:0;flex:1}
+.sourceItem a{display:block;color:#c5d1ff;text-decoration:none;font-weight:600;line-height:1.4}
+.sourceItem a:hover{color:#fff;text-decoration:underline}
+.sourceDomain{display:block;margin-top:3px;color:#8190a8;font-size:10px}
+body.light .wordFixPopover{background:#fff;color:#202638;border-color:#d3dbea;box-shadow:0 14px 40px #29304a30}
+body.light .wordFixPopover button{background:#eef1fa;color:#202638;border-color:#d5dced}
+body.light .sourcesPanel{background:#f7f8fc;border-color:#dce2ed}
+body.light .sourcesHeading{color:#3d4960}
+body.light .sourceItem{border-color:#e6eaf2}
+body.light .sourceItem a{color:#455bc0}
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
 <header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Smart AI</strong><span>Новый диалог</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
@@ -576,7 +599,7 @@ function makeId(){return (crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+M
 function renderHistory(){const list=document.getElementById('historyList');list.innerHTML='';if(!chats.length){list.innerHTML='<div class="historyEmpty">Здесь будут сохраняться ваши диалоги.</div>';return}chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt).forEach(item=>{const row=document.createElement('div');row.className='historyItem'+(item.id===currentChatId?' active':'');const title=document.createElement('span');title.className='historyTitle';title.textContent=item.title||'Новый чат';title.title=title.textContent;title.onclick=()=>loadChat(item.id);const del=document.createElement('button');del.className='historyDelete';del.textContent='×';del.title='Удалить чат';del.onclick=e=>{e.stopPropagation();if(!confirm('Удалить этот чат из истории?'))return;chats=chats.filter(c=>c.id!==item.id);saveChats();if(currentChatId===item.id)startBlankChat();renderHistory()};row.append(title,del);row.onclick=()=>loadChat(item.id);list.appendChild(row)})}
 function persistCurrent(){if(!conversation.length)return;let item=chats.find(c=>c.id===currentChatId);if(!item){item={id:currentChatId||makeId(),title:'Новый чат',messages:[],updatedAt:Date.now()};currentChatId=item.id;chats.unshift(item)}item.messages=conversation;item.updatedAt=Date.now();saveChats();renderHistory()}
 function loadChat(id){const item=chats.find(c=>c.id===id);if(!item)return;currentChatId=id;conversation=Array.isArray(item.messages)?item.messages.slice():[];renderConversation();renderHistory();document.getElementById('historySidebar').classList.add('collapsed')}
-function renderConversation(){chat.innerHTML='';if(!conversation.length){chat.innerHTML='<div class="welcome" id="welcome"><div class="welcomeEyebrow">ВАШ ИИ-ПОМОЩНИК</div><b>С чего начнём?</b><p>Работайте с текстом, идеями, файлами и изображениями в одном пространстве.</p><div class="promptSuggestions"><button type="button" data-prompt="Объясни сложную тему простыми словами и приведи пример."><span>◈</span><strong>Объяснить тему</strong><small>Разобраться в сложном</small></button><button type="button" data-prompt="Помоги написать и улучшить текст. Сначала уточни его цель и аудиторию."><span>✎</span><strong>Написать текст</strong><small>Письма, идеи, документы</small></button><button type="button" data-prompt="Помоги придумать несколько сильных идей для моего проекта."><span>✧</span><strong>Найти идеи</strong><small>Мозговой штурм</small></button><button type="button" data-prompt="Проанализируй задачу и предложи пошаговый план решения."><span>⌘</span><strong>Решить задачу</strong><small>План действий по шагам</small></button></div></div>';return}conversation.forEach(m=>{const txt=typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(txt)add(txt,m.role==='user'?'user':'bot')})}
+function renderConversation(){chat.innerHTML='';if(!conversation.length){chat.innerHTML='<div class="welcome" id="welcome"><div class="welcomeEyebrow">ВАШ ИИ-ПОМОЩНИК</div><b>С чего начнём?</b><p>Работайте с текстом, идеями, файлами и изображениями в одном пространстве.</p><div class="promptSuggestions"><button type="button" data-prompt="Объясни сложную тему простыми словами и приведи пример."><span>◈</span><strong>Объяснить тему</strong><small>Разобраться в сложном</small></button><button type="button" data-prompt="Помоги написать и улучшить текст. Сначала уточни его цель и аудиторию."><span>✎</span><strong>Написать текст</strong><small>Письма, идеи, документы</small></button><button type="button" data-prompt="Помоги придумать несколько сильных идей для моего проекта."><span>✧</span><strong>Найти идеи</strong><small>Мозговой штурм</small></button><button type="button" data-prompt="Проанализируй задачу и предложи пошаговый план решения."><span>⌘</span><strong>Решить задачу</strong><small>План действий по шагам</small></button></div></div>';return}conversation.forEach((m,index)=>{const txt=typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(txt)add(txt,m.role==='user'?'user':'bot',m.role==='assistant'?index:undefined)})}
 async function generateChatTitle(){const item=chats.find(c=>c.id===currentChatId);if(!item||item.title!=='Новый чат')return;const first=conversation.find(m=>m.role==='user');const firstText=typeof first?.content==='string'?first.content:(first?.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(!firstText)return;try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Придумай короткий заголовок для этого диалога (2–6 слов). Не используй кавычки, точку и пояснения. Отрази главную тему запроса. Запрос: '+firstText.slice(0,1200)}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});const d=await r.json();if(r.ok&&d.reply){item.title=d.reply.trim().replace(/^["«]|["»]$/g,'') .split(/\n/)[0].slice(0,60)||'Новый чат';item.updatedAt=Date.now();saveChats();renderHistory()}}catch(e){}}
 const defaults={replyStyle:'balanced',allowSwears:true,theme:'dark',reasoningEffort:'medium',webSearch:false,speakReplies:false,memoryEnabled:false,agentMode:false,fontSize:'15',chatWidth:'88',animations:true,compactMode:false,enterToSend:true,voiceLanguage:'ru-RU',speechRate:'1'};
 let settings={...defaults};
@@ -719,7 +742,47 @@ if(updater){
 const fileInput=document.getElementById('imageFile'),attachButton=document.getElementById('attach'),preview=document.getElementById('preview'),previewImage=document.getElementById('previewImage'),previewName=document.getElementById('previewName');
 let selectedImage=null;
 function scrollChat(){chat.scrollTo({top:chat.scrollHeight,behavior:settings.animations===false?'auto':'smooth'})}
-function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);scrollChat();return d}
+function renderClickableWords(element,text,messageIndex){
+ element.replaceChildren();element.dataset.messageIndex=String(messageIndex);
+ const parts=String(text||'').split(/([\\p{L}\\p{M}\\p{N}_'’\\-]+)/gu);
+ parts.forEach(part=>{if(/^[\\p{L}\\p{M}\\p{N}_'’\\-]+$/u.test(part)){const word=document.createElement('span');word.className='clickable-word';word.textContent=part;word.title='Нажмите, чтобы проверить или исправить слово';element.appendChild(word)}else if(part)element.appendChild(document.createTextNode(part))});
+}
+function closeWordFixPopover(){document.querySelectorAll('.wordFixPopover').forEach(node=>node.remove())}
+async function requestWordCorrection(word,context,messageIndex,popover){
+ const action=popover.querySelector('[data-fix-action]');if(action){action.disabled=true;action.textContent='Проверяю слово…'}
+ try{
+  const history=conversation.slice(Math.max(0,messageIndex-8),messageIndex+1).map(item=>({role:item.role,content:typeof item.content==='string'?item.content:(item.content||[]).filter(part=>part.type==='text').map(part=>part.text).join(' ')}));
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[...history,{role:'user',content:'Проверь только выделенное слово в контексте фразы. Слово: «'+word+'». Контекст: «'+context.slice(0,700)+'». Если слово написано правильно и уместно, верни его без изменений. Если есть ошибка в написании или форме, верни правильный вариант с сохранением языка, регистра и грамматического контекста. Верни ТОЛЬКО одно исправленное слово, без кавычек и объяснений.'}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.reply)throw new Error(data.error||'Не удалось проверить слово.');
+  const suggestion=String(data.reply).trim().replace(/^[\\s"'«»`*]+|[\\s"'«»`*.,!?;:]+$/g,'').split(/\\s+/)[0];
+  if(!suggestion)throw new Error('Не удалось получить вариант исправления.');
+  popover.replaceChildren();const label=document.createElement('div');label.className='wordFixLabel';label.textContent=suggestion===word?'Похоже, слово написано правильно':'Предлагаемое исправление';popover.appendChild(label);
+  const result=document.createElement('div');result.style.cssText='padding:7px 3px 3px;font-size:15px;font-weight:700';result.textContent=suggestion;popover.appendChild(result);
+  if(suggestion!==word){const accept=document.createElement('button');accept.className='primary';accept.textContent='Заменить на «'+suggestion+'»';accept.addEventListener('click',()=>{
+    const bubble=chat.querySelector('.msg.bot[data-message-index="'+messageIndex+'"]');
+    const target=bubble&&[...bubble.querySelectorAll('.clickable-word')].find(node=>node.textContent===word&&node.dataset.fixTarget==='true');
+    if(target){target.textContent=suggestion;target.dataset.fixTarget='false'}
+    const original=String(conversation[messageIndex]?.content||'');let replaced=false;
+    const updated=original.replace(/[\\p{L}\\p{M}\\p{N}_'’\\-]+/gu,token=>{if(!replaced&&token===word){replaced=true;return suggestion}return token});
+    if(replaced){conversation[messageIndex].content=updated;persistCurrent()}closeWordFixPopover();
+   });popover.appendChild(accept)}
+  const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close);
+ }catch(error){popover.replaceChildren();const message=document.createElement('div');message.textContent=error.message||'Не удалось проверить слово.';popover.appendChild(message);const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close)}
+}
+chat.addEventListener('click',event=>{
+ const wordNode=event.target.closest('.clickable-word');if(!wordNode)return;
+ const bubble=wordNode.closest('.msg.bot');if(!bubble)return;closeWordFixPopover();
+ const messageIndex=Number(bubble.dataset.messageIndex);if(!Number.isInteger(messageIndex)||!conversation[messageIndex])return;
+ const popover=document.createElement('div');popover.className='wordFixPopover';
+ const label=document.createElement('div');label.className='wordFixLabel';label.textContent='Проверка слова';popover.appendChild(label);
+ const action=document.createElement('button');action.dataset.fixAction='true';action.className='primary';action.textContent='Проверить «'+wordNode.textContent+'»';popover.appendChild(action);
+ const close=document.createElement('button');close.textContent='Закрыть';close.addEventListener('click',closeWordFixPopover);popover.appendChild(close);
+ const rect=wordNode.getBoundingClientRect();popover.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-312))+'px';popover.style.top=Math.max(12,Math.min(rect.bottom+7,window.innerHeight-150))+'px';
+ document.body.appendChild(popover);
+ const text=String(conversation[messageIndex].content||'');const offset=text.indexOf(wordNode.textContent);const context=text.slice(Math.max(0,offset-90),Math.min(text.length,offset+wordNode.textContent.length+90));
+ wordNode.dataset.fixTarget='true';action.addEventListener('click',()=>requestWordCorrection(wordNode.textContent,context,messageIndex,popover));
+});
+function add(text,cls,messageIndex){const d=document.createElement('div');d.className='msg '+cls;if(cls==='bot'&&Number.isInteger(messageIndex))renderClickableWords(d,text,messageIndex);else d.textContent=text;chat.appendChild(d);scrollChat();return d}
 async function revealReply(element,text){element.textContent='';const reduced=settings.animations===false||window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){element.textContent=text;scrollChat();return}const step=text.length>1800?24:text.length>700?14:7;for(let i=0;i<text.length;i+=step){element.textContent=text.slice(0,i+step);scrollChat();await new Promise(resolve=>setTimeout(resolve,12))}element.textContent=text;scrollChat()}
 function clearImage(){selectedImage=null;fileInput.value='';preview.style.display='none';previewImage.removeAttribute('src')}
 attachButton.addEventListener('click',()=>fileInput.click());
@@ -797,13 +860,18 @@ async function send(){
   }else{
    data=await response.json().catch(()=>({}));replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
   }
+  conversation.push({role:'assistant',content:replyText});
+  renderClickableWords(pending,replyText,conversation.length-1);
   if(Array.isArray(data.searchResults)&&data.searchResults.length){
-   const sources=document.createElement('div');sources.style.cssText='margin-top:10px;padding-top:8px;border-top:1px solid #46516a;font-size:12px';
-   const label=document.createElement('div');label.textContent='Источники:';label.style.fontWeight='bold';sources.appendChild(label);
-   data.searchResults.forEach((item,index)=>{const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=(index+1)+'. '+(item.title||item.url);link.style.cssText='display:block;color:#aebcff;margin-top:5px';sources.appendChild(link)});
-   pending.appendChild(sources);
+   const sources=document.createElement('div');sources.className='sourcesPanel';
+   const heading=document.createElement('div');heading.className='sourcesHeading';heading.textContent='↗ Источники';sources.appendChild(heading);
+   data.searchResults.forEach((item,index)=>{let parsedUrl;try{parsedUrl=new URL(item.url)}catch{return}if(!['http:','https:'].includes(parsedUrl.protocol))return;
+    const row=document.createElement('div');row.className='sourceItem';const number=document.createElement('span');number.className='sourceNumber';number.textContent=String(index+1);row.appendChild(number);
+    const info=document.createElement('div');info.className='sourceInfo';const link=document.createElement('a');link.href=parsedUrl.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title||parsedUrl.hostname;info.appendChild(link);
+    const domain=document.createElement('span');domain.className='sourceDomain';domain.textContent=parsedUrl.hostname.replace(/^www\\./i,'');info.appendChild(domain);row.appendChild(info);sources.appendChild(row);
+   });if(sources.querySelector('.sourceItem'))pending.appendChild(sources);
   }
-  conversation.push({role:'assistant',content:pending.textContent});if(settings.speakReplies)speakText(pending.textContent);
+  if(settings.speakReplies)speakText(replyText);
   hint.textContent=data.searchResults&&data.searchResults.length?'Ответ подготовлен с интернет-источниками':(data.model&&data.model.includes('vision')?'Изображение проанализировано':'Smart AI готов к следующему вопросу');
  }catch(error){const message=error&&error.name==='TypeError'?'Похоже, пропало соединение. Проверь интернет и отправь сообщение ещё раз.':error&&error.name==='AbortError'?'Ответ задерживается из-за тайм-аута. Попробуй ещё раз.':(error.message||'Не удалось получить ответ. Попробуй ещё раз.');pending.textContent=message;hint.textContent='Не удалось получить ответ — сообщение можно отправить повторно.'}
  finally{sendButton.disabled=false;attachButton.disabled=false;input.focus();scrollChat()}
