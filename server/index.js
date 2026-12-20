@@ -26,6 +26,11 @@ const SYSTEM_PROMPT = `Ты — Smart AI, продвинутый универс�
 - Перед ответом тщательно проверь логику, факты, расчёты и соответствие всем частям запроса. Не показывай внутренние рассуждения — давай ясный вывод и необходимые объяснения.
 - Не выдумывай источники, ссылки, функции, результаты действий или факты. Если не уверен или не знаешь, прямо скажи об этом.
 - Для актуальных данных предупреждай, если у тебя нет доступа к интернету или свежей информации.
+- Для многоэтапных задач сначала определи критерии успеха, проверь ограничения и последовательно реши задачу. Не пропускай важные условия.
+- Если есть несколько разумных вариантов, сравни их по релевантным критериям и объясни, почему рекомендуешь один из них.
+- В программировании проверяй совместимость с предоставленным кодом, не удаляй существующую функциональность без необходимости, учитывай ошибки сети, пустые ответы, лимиты и безопасность.
+- Если используешь интернет-источники, отделяй подтверждённые сведения от предположений, указывай даты, если они важны, и не выдавай сниппеты поиска за полный текст источника.
+- Не говори, что выполнил действие, если ты только объяснил, как его выполнить.
 - Не повторяй вопрос пользователя и не добавляй пустые вступления. Начинай с сути.
 
 КАЧЕСТВО ОТВЕТОВ
@@ -77,6 +82,23 @@ function decodeHtml(value) {
 function stripHtml(value) {
   return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).trim();
 }
+function needsFreshSearch(query) {
+  const text = String(query || "").toLowerCase();
+  return /\\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings)\\b/i.test(text)
+    || /\\b(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|счёт матча|на этой неделе|в этом месяце|в этом году)\\b/i.test(text);
+}
+function estimateReasoningEffort(query, requested) {
+  if (requested === "low" || requested === "high") return requested;
+  const text = String(query || "");
+  const complexSignals = /объясни подробно|разбери|проанализируй|сравни|пошагово|план|архитектур|отлад|исправи|напиши код|разработ|документ|исследован|почему|докажи|рассчитай|несколько условий|оптимизир|evaluate|debug|architecture|implement|compare|analy[sz]e|step by step|reasoning/i.test(text);
+  const longRequest = text.length > 500;
+  const multiPart = (text.match(/\\n|;|\\?/g) || []).length >= 3;
+  const simple = /^(\\s*)(сколько будет|\\d+[.,]?\\d*\\s*([+*/÷x-])\\s*\\d+[.,]?\\d*|переведи|как переводится|что значит)\\b?/i.test(text.trim());
+  if (complexSignals || longRequest || multiPart) return "high";
+  if (simple || text.length < 80) return "low";
+  return "medium";
+}
+
 async function searchWeb(query) {
   const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query.slice(0, 300));
   const response = await fetch(url, {
@@ -284,12 +306,12 @@ app.post("/api/chat", async (req, res) => {
     const raw = Array.isArray(req.body?.messages) ? req.body.messages : null;
     const incoming = raw
       ? raw.filter((m) => m && ["user", "assistant"].includes(m.role))
-          .slice(-20)
+          .slice(-40)
           .map((m) => {
-            if (typeof m.content === "string") return { role: m.role, content: m.content.trim().slice(0, 12000) };
+            if (typeof m.content === "string") return { role: m.role, content: m.content.trim().slice(0, 20000) };
             if (Array.isArray(m.content)) {
               const parts = m.content.slice(0, 3).filter((p) => p && (
-                (p.type === "text" && typeof p.text === "string" && p.text.length <= 12000) ||
+                (p.type === "text" && typeof p.text === "string" && p.text.length <= 20000) ||
                 (p.type === "image_url" && validImageData(p.image_url?.url))
               ));
               return { role: m.role, content: parts };
@@ -308,8 +330,8 @@ app.post("/api/chat", async (req, res) => {
       ? m.content.length
       : m.content.filter((p) => p.type === "text").reduce((sum, p) => sum + p.text.length, 0)), 0);
 
-    if (!last || last.role !== "user" || (!lastText && !hasImage(last.content)) || totalText > 30000) {
-      return res.status(400).json({ error: "Добавьте текст или изображение. История диалога слишком большая." });
+    if (!last || last.role !== "user" || (!lastText && !hasImage(last.content)) || totalText > 60000) {
+      return res.status(400).json({ error: "Добавьте текст или изображение. История диалога слишком большая (лимит 60 000 символов)." });
     }
 
     const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
@@ -337,11 +359,13 @@ app.post("/api/chat", async (req, res) => {
     const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction + memoryInstruction + agentInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
-    const reasoningEffort = ["low", "medium", "high"].includes(userSettings.reasoningEffort)
+    const requestedEffort = ["low", "medium", "high"].includes(userSettings.reasoningEffort)
       ? userSettings.reasoningEffort : "medium";
+    const reasoningEffort = estimateReasoningEffort(lastText || "", requestedEffort);
     let searchResults = [];
     let searchNotice = "";
-    if (userSettings.webSearch === true && !containsImage) {
+    const automaticSearch = needsFreshSearch(lastText || "");
+    if ((userSettings.webSearch === true || automaticSearch) && !containsImage) {
       try {
         searchResults = await searchWeb(lastText || "");
         if (!searchResults.length) searchNotice = "\\n\\nПоиск включён, но поисковая система не вернула подходящих результатов.";
@@ -408,7 +432,14 @@ app.post("/api/chat", async (req, res) => {
     const reply = data.result?.response || data.result?.choices?.[0]?.message?.content
       || data.result?.output_text || data.output_text || responseText;
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
-    return res.json({ reply, model, reasoningEffort: containsImage ? null : reasoningEffort, searchResults });
+    return res.json({
+      reply,
+      model,
+      reasoningEffort: containsImage ? null : reasoningEffort,
+      searchResults,
+      webSearchTriggered: searchResults.length > 0,
+      automaticSearch
+    });
   } catch (error) {
     console.error("Smart AI request failed:", { message: error?.message || "Unknown error" });
     return res.status(502).json({ error: "Не удалось связаться с Cloudflare AI. Попробуйте позже." });

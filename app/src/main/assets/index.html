@@ -761,7 +761,7 @@ async function send(){
  conversation.push({role:'user',content});persistCurrent();input.value='';attachedTextFile='';clearImage();sendButton.disabled=true;attachButton.disabled=true;hint.textContent='Smart AI изучает сообщение…';
  const pending=add('Готовлю ответ…','bot');
  try{
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-20),settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):''}})});
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):''}})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
   const replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
