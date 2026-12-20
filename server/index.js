@@ -238,10 +238,10 @@ function extractModelText(data) {
 
 function hasInternalLeak(value) {
   const text = String(value || "");
-  return /(?:^|\\n)\\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian|search web|search the web|browser search|tool call|calling tool|web search query)\\b/i.test(text)
-    || /(?:^|\\n)\\s*(?:\\{\\s*["']?(?:query|top_n|source)["']?\\s*:|["'](?:query|top_n|source)["']\\s*:)/i.test(text)
-    || /<\\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
-    || /(?:^|\\n)\\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\\b/i.test(text);
+  return /(?:^|\n)\s*(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian|search web|search the web|browser search|tool call|calling tool|web search query)\b/i.test(text)
+    || /(?:^|\n)\s*(?:\{\s*["']?(?:query|top_n|source)["']?\s*:|["'](?:query|top_n|source)["']\s*:)/i.test(text)
+    || /<\|(?:analysis|final|assistant|im_start|im_end)[^>]*>/i.test(text)
+    || /(?:^|\n)\s*(?:пользователь просит|пользователь спрашивает|нужно ответить на русском|внутренний план)\b/i.test(text);
 }
 
 function cleanModelReply(value) {
