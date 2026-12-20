@@ -746,7 +746,7 @@ async function generateImage(prompt){
   const download=document.createElement('a');download.href=data.image;download.download='smartai-image.jpg';download.textContent='Скачать изображение';download.style.cssText='display:inline-block;margin-top:10px;color:#b8c4ff';pending.appendChild(download);
   conversation.push({role:'user',content:'Создай изображение: '+prompt},{role:'assistant',content:'Создано изображение по запросу: '+prompt});persistCurrent();
   hint.textContent='Изображение создано. Можешь описать следующее.';
- }catch(error){pending.textContent=error.message||'Не удалось создать изображение.';hint.textContent='Генерация не удалась'}
+ }catch(error){const message=error&&error.name==='TypeError'?'Нет соединения с сервером. Проверь интернет и попробуй ещё раз.':error&&error.name==='AbortError'?'Запрос занял слишком много времени. Попробуй ещё раз.':(error.message||'Не удалось создать изображение.');pending.textContent=message;hint.textContent='Не получилось создать изображение — можно повторить попытку.'}
  finally{sendButton.disabled=false;attachButton.disabled=false;imageModeButton.disabled=false;input.focus();scrollChat()}
 }
 
@@ -785,13 +785,13 @@ async function send(){
   let data={},replyText='';
   if((response.headers.get('content-type')||'').includes('text/event-stream')){
    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
-   const consume=block=>{let eventName='message',payload='';for(const line of block.split(/\\r?\\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))payload+=line.slice(5).trim()}
+   const consume=block=>{let eventName='message',payload='';for(const line of block.split(/\r?\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))payload+=line.slice(5).trim()}
     if(!payload)return;let item;try{item=JSON.parse(payload)}catch{return}
     if(eventName==='delta'&&typeof item.text==='string'){replyText+=item.text;pending.textContent=replyText;scrollChat()}
     else if(eventName==='done')data=item;
     else if(eventName==='error')throw new Error(item.error||'Поток ответа прервался. Попробуй ещё раз.');
    };
-   while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const blocks=buffer.split(/\\r?\\n\\r?\\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block)}
+   while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block)}
    if(buffer.trim())consume(buffer);
    if(!replyText.trim())throw new Error('Модель не вернула ответ. Попробуй ещё раз.');
   }else{
@@ -805,7 +805,7 @@ async function send(){
   }
   conversation.push({role:'assistant',content:pending.textContent});if(settings.speakReplies)speakText(pending.textContent);
   hint.textContent=data.searchResults&&data.searchResults.length?'Ответ подготовлен с интернет-источниками':(data.model&&data.model.includes('vision')?'Изображение проанализировано':'Smart AI готов к следующему вопросу');
- }catch(error){pending.textContent=error.message||'Не удалось связаться с сервером Smart AI.';hint.textContent='Не удалось получить ответ'}
+ }catch(error){const message=error&&error.name==='TypeError'?'Похоже, пропало соединение. Проверь интернет и отправь сообщение ещё раз.':error&&error.name==='AbortError'?'Ответ задерживается из-за тайм-аута. Попробуй ещё раз.':(error.message||'Не удалось получить ответ. Попробуй ещё раз.');pending.textContent=message;hint.textContent='Не удалось получить ответ — сообщение можно отправить повторно.'}
  finally{sendButton.disabled=false;attachButton.disabled=false;input.focus();scrollChat()}
 }
 sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&settings.enterToSend!==false){e.preventDefault();send()}});
