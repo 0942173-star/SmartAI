@@ -18,6 +18,7 @@ const SYSTEM_PROMPT = "Ты — Smart AI, сильный универсальн�
 
 const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+let visionLicenseAccepted = false;
 
 function validImageData(value) {
   if (typeof value !== "string" || value.length > 7_000_000) return false;
@@ -82,7 +83,7 @@ app.post("/api/chat", async (req, res) => {
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
 
-    if (containsImage) {
+    if (containsImage && !visionLicenseAccepted) {
       const acceptResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
@@ -94,6 +95,7 @@ app.post("/api/chat", async (req, res) => {
         console.error("Vision model activation failed:", { status: acceptResponse.status, detail });
         return res.status(502).json({ error: "Не удалось включить анализ изображений в Cloudflare: " + detail });
       }
+      visionLicenseAccepted = true;
     }
 
     const upstream = await fetch(endpoint, {
