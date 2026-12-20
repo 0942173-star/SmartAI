@@ -85,7 +85,7 @@ function stripHtml(value) {
 function needsFreshSearch(query) {
   const text = String(query || "").toLowerCase();
   return /\b(latest|current|today|tonight|this week|recent|news|price|prices|release date|version|update|weather|exchange rate|schedule|score|standings|research|sources|find online|search the web)\b/i.test(text)
-    || /(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|сч[её]т матча|на этой неделе|в этом месяце|в этом году|найди в интернете|поищи в интернете|найди информацию|проведи исследован|найди источники|покажи источники|со ссылками|проверь в интернете)/i.test(text);
+    || /(сейчас|сегодня|сегодняшн|последн(?:ие|ий|яя|юю)|актуальн|свеж(?:ие|ая|ий)|новост|курс валют|погода|цена|цены|стоимость|сколько стоит|обновлени|версия|расписани|результат матча|сч[её]т матча|на этой неделе|в этом месяце|в этом году|найди(?:\\s|$)|поищи(?:\\s|$)|найди в интернете|поищи в интернете|найди информацию|проведи исследован|исследуй|сделай обзор|что известно о|кто такой|что произошло|найди источники|покажи источники|со ссылками|проверь в интернете)/i.test(text);
 }
 
 function decodeSearchUrl(value) {
@@ -221,7 +221,7 @@ app.post("/api/generate-image", async (req, res) => {
           body: JSON.stringify({
             model: cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL,
             input: [
-              { role: "system", content: "Rewrite the user's request as one detailed, precise English image-generation prompt. Preserve every requested subject, number of objects, identity, appearance, clothing, colors, pose, action, composition, background, camera angle and style. Do not replace, reinterpret, or omit anything. Do not add unrequested people, objects, text, or decorative details. If the user asks to edit one specific part, keep every other part unchanged. Prioritize exact instruction-following over artistic embellishment. Return only the prompt, with no explanation." },
+              { role: "system", content: "Convert the user request into one precise image-generation prompt in clear English. First understand the full request, including references to previous context. Preserve exact subject identity, object counts, age, appearance, clothing, colors, expressions, pose, action, spatial relationships, composition, camera angle, lighting, background, art style and aspect/layout requirements. Preserve requested words and language exactly when text must appear in the image; do not invent captions, logos, watermarks or lettering. Never add extra people, objects, animals, props, scenery or decorative elements that the user did not request. Do not silently change the scene to a generic or artistic interpretation. For a targeted edit, explicitly preserve everything except the requested change. Return only the final visual prompt, no analysis, labels, quotation marks or explanation." },
               { role: "user", content: prompt }
             ],
             reasoning: { effort: "low" },
@@ -232,14 +232,9 @@ app.post("/api/generate-image", async (req, res) => {
       );
       if (promptResponse.ok) {
         const promptData = await promptResponse.json().catch(() => ({}));
-        const output = Array.isArray(promptData.result?.output) ? promptData.result.output
-          : (Array.isArray(promptData.output) ? promptData.output : []);
-        const optimized = output.flatMap(item => Array.isArray(item.content) ? item.content : [])
-          .filter(part => part.type === "output_text" || typeof part.text === "string")
-          .map(part => part.text).join("\n").trim()
-          || promptData.result?.response || promptData.result?.output_text || promptData.output_text || "";
-        const cleaned = String(optimized).replace(/^`{3}(?:\w+)?\s*/, "").replace(/`{3}$/, "").trim();
-        if (cleaned.length >= 20 && cleaned.length <= 5000) generationPrompt = cleaned;
+        const optimized = extractModelText(promptData);
+        const cleaned = String(optimized).replace(/^\x60{3}(?:\w+)?\s*/, "").replace(/\x60{3}$/, "").trim();
+        if (cleaned.length >= 20 && cleaned.length <= 5000 && !hasInternalLeak(cleaned)) generationPrompt = cleaned;
         else console.warn("Image prompt optimizer returned invalid text; using original prompt.");
       } else {
         console.warn("Image prompt optimizer unavailable; using original prompt:", promptResponse.status);
@@ -509,6 +504,13 @@ app.post("/api/chat", async (req, res) => {
         console.warn("Reply formatting repair failed; preserving original response:", repairError?.message || repairError);
       }
     }
+    if (hasInternalLeak(reply)) {
+      reply = reply.split(/\r?\n/)
+        .filter(line => !/(?:user asks|the user (?:asks|wants|is asking)|we need to|let'?s (?:think|reason|analyze)|analysis:|assistant analysis:|provide answer in russian|respond in russian|пользователь просит|пользователь спрашивает|внутренний план)/i.test(line))
+        .join("\n").trim();
+    }
+    if (!reply) reply = "Не удалось сформировать корректный ответ. Попробуйте повторить вопрос.";
+
     return res.json({
       reply,
       model,
