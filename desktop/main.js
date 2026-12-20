@@ -12,11 +12,16 @@ function sendUpdateStatus(status, message) {
 }
 
 function configureAutoUpdater() {
+  if (!app.isPackaged) {
+    sendUpdateStatus("error", `Проверка обновлений доступна только в установленной версии. Текущая версия: ${app.getVersion()}.`);
+    return;
+  }
+  autoUpdater.setFeedURL({ provider: "github", owner: "0942173-star", repo: "SmartAI", releaseType: "release" });
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on("checking-for-update", () => sendUpdateStatus("checking", "Проверяем обновления…"));
+  autoUpdater.on("checking-for-update", () => sendUpdateStatus("checking", `Проверяем обновления… Текущая версия: ${app.getVersion()}.`));
   autoUpdater.on("update-available", info => sendUpdateStatus("available", `Доступна версия ${info.version}. Нажмите «Скачать обновление».`));
-  autoUpdater.on("update-not-available", () => sendUpdateStatus("current", "У вас установлена последняя версия."));
+  autoUpdater.on("update-not-available", () => sendUpdateStatus("current", `Установлена последняя версия (${app.getVersion()}).`));
   autoUpdater.on("download-progress", progress => sendUpdateStatus("downloading", `Скачивание: ${Math.round(progress.percent)}%`));
   autoUpdater.on("update-downloaded", info => {
     updateReady = true;
