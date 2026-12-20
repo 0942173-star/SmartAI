@@ -65,6 +65,8 @@ const serverQualityChecks = [
   ["adaptive reasoning implementation", "function estimateReasoningEffort"],
   ["strong-model task completion rubric", "СТАНДАРТ РАБОТЫ СИЛЬНОЙ МОДЕЛИ"],
   ["adaptive output token budget", "outputTokenBudget"],
+  ["complex OpenAI answer verification pass", "second-pass quality review"],
+  ["OpenAI network-error fallback", "OpenAI network request failed; falling back to Cloudflare"],
   ["OpenAI vision bypasses Cloudflare license gate", "containsImage && !openaiApiKey && !visionLicenseAccepted"],
   ["complexity-based reasoning escalation", "const veryComplex"],
   ["evidence and uncertainty quality guidance", "Разделяй факты, выводы и предположения"],
