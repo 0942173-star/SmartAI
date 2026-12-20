@@ -173,7 +173,7 @@ function installDownloadedUpdate() {
     "$logFile = " + psQuote(logFile),
     "try {",
     "  Start-Sleep -Seconds 2",
-    "  $arguments = '/S /D="' + $installDir + '"'",
+    "  $arguments = '/S /D=\\"' + $installDir + '\\"'",
     "  $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
     "  if ($process.ExitCode -ne 0) { throw ('Installer exit code: ' + $process.ExitCode) }",
     "  if (-not (Test-Path -LiteralPath $installedExe)) { throw 'Installed application executable was not found.' }",
