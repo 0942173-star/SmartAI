@@ -363,13 +363,15 @@ app.get("/health", (_req, res) => {
   res.json({
     ok: true,
     service: "Vortex",
-    provider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : "Cloudflare Workers AI",
+    provider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID)) ? "Cloudflare Workers AI" : cleanEnv(process.env.DEEPSEEK_API_KEY) ? "DeepSeek" : "Not configured",
     textModel: cleanEnv(process.env.OPENAI_API_KEY)
       ? (cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra")
-      : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL),
+      : (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))
+        ? (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL)
+        : (cleanEnv(process.env.DEEPSEEK_MODEL) || "deepseek-flash"),
     visionModel: VISION_MODEL,
     configured: Boolean(cleanEnv(process.env.OPENAI_API_KEY) || cleanEnv(process.env.DEEPSEEK_API_KEY) || (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))),
-    primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : cleanEnv(process.env.DEEPSEEK_API_KEY) ? "DeepSeek" : "Cloudflare",
+    primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID)) ? "Cloudflare" : cleanEnv(process.env.DEEPSEEK_API_KEY) ? "DeepSeek" : "Not configured",
     openaiConfigured: Boolean(cleanEnv(process.env.OPENAI_API_KEY)),
     deepseekConfigured: Boolean(cleanEnv(process.env.DEEPSEEK_API_KEY)),
     cloudflareConfigured: Boolean(cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))
