@@ -856,7 +856,8 @@ async function send(){
  const v=input.value.trim()+attachedTextFile;if((!v&&!selectedImage)||sendButton.disabled)return;
  if(/^\/summarize(?:\s|$)/i.test(input.value.trim())){input.value='';attachedTextFile='';await summarizeCurrentChat();return}
  const imageIntent=/^(?:\s*)(?:нарисуй|сгенерируй(?:\s+мне)?(?:\s+изображение)?|создай(?:\s+мне)?\s+(?:изображение|картинку|фото)|сделай(?:\s+мне)?\s+(?:картинку|изображение|фото)|generate\s+(?:an?\s+)?image|draw\s+)/i.test(v);
- if(imageGenerationMode||imageIntent){if(selectedImage||imageGenerationMode)return generateImage(v,selectedImage);return generateImage(v)}
+ const imageEditIntent=!!selectedImage&&/(измени|отредактируй|обработай|замени|добавь|убери|удали|переодень|перекрась|сделай на фото|на этой фотографии|на этом фото|change|edit|replace|add|remove)/i.test(v);
+ if(imageGenerationMode||imageIntent||imageEditIntent)return generateImage(v,selectedImage)
  const imageData=selectedImage;const messageText=v||(imageData?'Посмотри на это изображение и подробно опиши, что на нём.':'');
  const w=document.getElementById('welcome');if(w)w.remove();
  const bubble=add(messageText,'user');
