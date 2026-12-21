@@ -10,6 +10,26 @@ let availableArtifact = null;
 let downloadedInstaller = null;
 let downloadInProgress = false;
 
+let pendingAuthDeepLink = null;
+function deliverAuthDeepLink(url) {
+  if (typeof url !== "string" || !url.startsWith("vortex://auth-callback")) return;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("vortex:auth-deep-link", url);
+  else pendingAuthDeepLink = url;
+}
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) app.quit();
+else if (process.defaultApp && process.argv.length >= 2) app.setAsDefaultProtocolClient("vortex", process.execPath, [path.resolve(process.argv[1])]);
+else app.setAsDefaultProtocolClient("vortex");
+app.on("second-instance", (_event, commandLine) => {
+  const authUrl = commandLine.find(argument => argument.startsWith("vortex://auth-callback"));
+  if (authUrl) deliverAuthDeepLink(authUrl);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
+app.on("open-url", (event, url) => { event.preventDefault(); deliverAuthDeepLink(url); });
+
 const REPO = "0942173-star/SmartAI";
 const API = "https://api.github.com";
 const API_HEADERS = {
@@ -261,6 +281,10 @@ function configureAutoUpdater() {
   ipcMain.handle("smartai:check-updates", () => checkActionsUpdate());
   ipcMain.handle("smartai:download-update", () => downloadActionsUpdate());
   ipcMain.handle("smartai:install-update", () => installDownloadedUpdate());
+  ipcMain.handle("vortex:open-auth-url", async (_event, value) => {
+    try { const target = new URL(String(value || "")); if (target.protocol !== "https:") return { ok: false }; await shell.openExternal(target.toString()); return { ok: true }; }
+    catch (_) { return { ok: false, message: "Некорректная ссылка авторизации." }; }
+  });
 }
 
 function createWindow() {
@@ -282,6 +306,9 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "..", "app", "src", "main", "assets", "index.html"));
+  mainWindow.webContents.on("did-finish-load", () => {
+    if (pendingAuthDeepLink) { mainWindow.webContents.send("vortex:auth-deep-link", pendingAuthDeepLink); pendingAuthDeepLink = null; }
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: "deny" };
