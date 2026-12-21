@@ -10,11 +10,11 @@ permissions:
   contents: write
   actions: read
 
-# Multiple commits can arrive while a release is being prepared. Keep only
-# the newest Windows build so two runs never race to publish the same version.
+# Keep one Windows build running at a time. New commits wait for the active
+# build instead of interrupting it; GitHub keeps only the newest pending run.
 concurrency:
   group: vortex-windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-windows:
