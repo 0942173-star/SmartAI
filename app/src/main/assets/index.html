@@ -838,8 +838,113 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
  .promptSuggestions button{min-height:72px!important}
 }
 
+
+/* Vortex 1.5.7 — graphite mobile visual system, matching desktop */
+@media(max-width:760px){
+ :root{--app-bg:#101114;--sidebar-bg:#15161b;--panel:#1b1c22;--line:#303039;--muted:#96939e;--text:#e9e7ed}
+ html,body,body .appShell,body .chatArea{background:#101114!important;color:#e9e7ed!important}
+ .top{background:#141519!important;border-bottom:1px solid #292a31!important;box-shadow:0 3px 18px #0002!important}
+ .topIcon,.settingsBtn{background:#1d1e24!important;border:1px solid #34343d!important;color:#e1dee7!important;border-radius:10px!important}
+ .topIcon:hover,.settingsBtn:hover{background:#27272f!important;border-color:#5b4b69!important}
+ .topContext strong{color:#f1eff4!important;font-weight:650!important}
+ .topContext span{color:#928e9a!important}
+ .historySidebar{background:#15161b!important;border-right:1px solid #2b2931!important;box-shadow:14px 0 36px #0007!important}
+ .sidebarBrand{color:#eeeaf2!important}
+ .sidebarEdition{color:#77727f!important}
+ .sidebarNewChat{background:#202027!important;border-color:#383640!important;color:#e9e5ed!important}
+ .sidebarNewChat:hover{background:#292730!important;border-color:#5a4a68!important}
+ .sidebarSearch{background:#1b1c22!important;border-color:#33323b!important}
+ .sidebarSearch input{color:#eeeaf2!important}
+ .historyHead{color:#918d99!important}
+ .historyItem{color:#c8c3ce!important}
+ .historyItem:hover{background:#222128!important}
+ .historyItem.active{background:#29242f!important;border-color:#403347!important;color:#f1eaf7!important}
+ .sidebarBottom{border-color:#2c2b33!important}
+ .sidebarStatus{color:#aaa5b0!important}
+ .sidebarVersion{color:#716d78!important}
+ .chat{background:transparent!important;scrollbar-color:#49434f transparent!important}
+ .welcome{color:#9b98a2!important}
+ .welcomeEyebrow{color:#a88acb!important}
+ .welcome b{color:#f1eff4!important}
+ .welcome p{color:#9996a1!important}
+ .promptSuggestions button{background:#1b1c22!important;border-color:#303039!important;color:#e5e1e9!important;box-shadow:none!important}
+ .promptSuggestions button:hover{background:#24232b!important;border-color:#665078!important}
+ .promptSuggestions button>span{background:#29242f!important;color:#b995d1!important}
+ .promptSuggestions button strong{color:#eae6ef!important}
+ .promptSuggestions button small{color:#88848f!important}
+ .msg.bot{background:#1b1c22!important;border:1px solid #303039!important;color:#e8e5ec!important}
+ .msg.user{background:#493858!important;border:1px solid #654d75!important;color:#fff!important}
+ .bottom{background:#111216!important;border-top:1px solid #292a31!important}
+ .bottom .entry{background:#1b1c22!important;border:1px solid #36343e!important;border-radius:15px!important;box-shadow:0 7px 24px #0003!important}
+ .bottom .entry:focus-within{border-color:#765c89!important;box-shadow:0 0 0 3px #9674b51c!important}
+ .entry .modeButton{background:#24242c!important;border:1px solid #393842!important;color:#b5b0bd!important}
+ .entry .modeButton.active{background:#382d43!important;border-color:#705787!important;color:#f1eaf7!important}
+ .entry #prompt{background:#14151a!important;border:1px solid #303039!important;color:#f0eef3!important}
+ .entry #prompt::placeholder{color:#85818c!important}
+ .entry #attach,.entry #fileAttach,.entry #voiceInput,.entry #speakLast{background:#26262e!important;border:1px solid #393842!important;color:#d8d2df!important}
+ .entry #send{background:#76578f!important;border:1px solid #8a6aa3!important;color:#fff!important}
+ .entry #send:hover:not(:disabled){background:#8766a1!important}
+ .proofreadButton{background:#222129!important;border-color:#403848!important;color:#c8b3d9!important}
+ .hint{color:#817d88!important}
+ .preview{background:#1b1c22!important;border:1px solid #303039!important;color:#ddd8e3!important}
+ .settingsScreen{background:rgba(16,17,21,.99)!important;color:#e9e7ed!important}
+ .settingsHeader,.settingsFooter,.settingsNav{background:#141519!important;border-color:#2d2c34!important}
+ .settingsHeader h2{color:#f0edf3!important}
+ .settingsHeader p{color:#96919e!important}
+ .backBtn{background:#202027!important;border-color:#3b3742!important;color:#eee9f2!important}
+ .settingsNav button{background:#202027!important;border-color:#383640!important;color:#d8d2df!important}
+ .settingsNav button.active{background:#382d43!important;border-color:#705787!important;color:#f3edf7!important}
+ .settingsGroup{background:#1b1c22!important;border-color:#303039!important}
+ .settingsGroup h3{color:#c0a4d5!important}
+ .settingsGroup .setting{color:#e0dce5!important;border-color:#303039!important}
+ .settingCopy strong{color:#e9e5ed!important}
+ .settingCopy small,.settingsIntro{color:#918c98!important}
+ .settingsGroup select,.settingsGroup textarea,.newChatCard input{background:#14151a!important;border-color:#393842!important;color:#eeeaf2!important}
+ .settingsAction{background:#25242c!important;border-color:#3c3744!important;color:#e5e0e9!important}
+ .settingsAction:hover{background:#302b38!important}
+ .settingsAction.danger{background:#2a2023!important;border-color:#604047!important}
+ .settingsAction.success{background:#202a24!important;border-color:#3d604a!important}
+ .settingsVersion{color:#77727d!important}
+ .newChatCard{background:#1b1c22!important;border-color:#393842!important;color:#eeeaf2!important}
+ .newChatCard p{color:#99939f!important}
+ .newChatActions button{background:#2a2931!important;color:#eeeaf2!important}
+ .newChatActions .primary{background:#76578f!important;color:#fff!important}
+ body.light .top{background:#f7f7f7!important;border-color:#e5e5e5!important}
+ body.light .historySidebar{background:#f0f0f0!important;border-color:#e3e3e3!important}
+ body.light .sidebarBrand,body.light .historyItem{color:#292929!important}
+ body.light .sidebarNewChat,body.light .sidebarSearch{background:#fafafa!important;border-color:#ddd!important;color:#333!important}
+ body.light .sidebarSearch input{color:#222!important}
+ body.light .historyItem:hover,body.light .historyItem.active{background:#e2e2e2!important}
+ body.light .msg.user{background:#e8e8e8!important;border-color:#ddd!important;color:#222!important}
+ body.light .msg.bot{background:transparent!important;border-color:transparent!important;color:#222!important}
+ body.light .welcome,body.light .hint{color:#666!important}
+ body.light .welcome b{color:#222!important}
+ body.light .welcome p{color:#666!important}
+ body.light .promptSuggestions button{background:#fff!important;border-color:#e1e1e1!important;color:#222!important}
+ body.light .promptSuggestions button strong{color:#222!important}
+ body.light .promptSuggestions button small{color:#777!important}
+ body.light .promptSuggestions button span{background:#f0f0f0!important;color:#59446a!important}
+ body.light .bottom{background:#f7f7f7!important;border-color:#e5e5e5!important}
+ body.light .bottom .entry{background:#fff!important;border-color:#ddd!important}
+ body.light .entry #prompt{background:#fff!important;border-color:#ddd!important;color:#222!important}
+ body.light .entry #prompt::placeholder{color:#777!important}
+ body.light .entry .modeButton{background:#f0f0f0!important;border-color:#ddd!important;color:#444!important}
+ body.light .entry .modeButton.active{background:#e8e0ed!important;border-color:#cdbbd9!important;color:#392b43!important}
+ body.light .entry #attach,body.light .entry #fileAttach,body.light .entry #voiceInput,body.light .entry #speakLast{background:#f0f0f0!important;border-color:#ddd!important;color:#333!important}
+ body.light .entry #send{background:#76578f!important;color:#fff!important}
+ body.light .settingsScreen{background:rgba(248,248,248,.99)!important;color:#222!important}
+ body.light .settingsHeader,body.light .settingsFooter,body.light .settingsNav{background:#f8f8f8!important;border-color:#ddd!important}
+ body.light .settingsNav button,body.light .backBtn{background:#fff!important;border-color:#ddd!important;color:#333!important}
+ body.light .settingsGroup{background:#fff!important;border-color:#ddd!important}
+ body.light .settingsGroup h3,body.light .settingCopy strong,body.light .settingsGroup .setting{color:#222!important}
+ body.light .settingCopy small,body.light .settingsIntro{color:#707070!important}
+ body.light .settingsGroup select,body.light .settingsGroup textarea,body.light .newChatCard input{background:#fff!important;border-color:#ddd!important;color:#222!important}
+ body.light .settingsAction{background:#f4f4f4!important;border-color:#ddd!important;color:#222!important}
+ body.light .newChatCard{background:#fff!important;border-color:#ddd!important;color:#222!important}
+}
+
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.6</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
+<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.7</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings" aria-label="Закрыть настройки" title="Вернуться в чат">←</button><div><h2>Настройки</h2><p>Управляйте внешним видом, поведением ИИ и данными приложения.</p></div></div>
  <nav class="settingsNav" aria-label="Разделы настроек">
@@ -907,7 +1012,7 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
    <button class="settingsAction success" id="downloadUpdate" style="display:none">Скачать обновление</button>
    <button class="settingsAction" id="installUpdate" style="display:none">Перезапустить и установить</button>
    <div class="settingsButtonRow"><button class="settingsAction" id="resetSettings">Сбросить все настройки</button></div>
-   <div class="settingsVersion">Vortex · Версия 1.5.6 · Улучшена проверка ответов ИИ; добавлена отдельная проверка логики и фактов.</div>
+   <div class="settingsVersion">Vortex · Версия 1.5.7 · Улучшена проверка ответов ИИ; добавлена отдельная проверка логики и фактов.</div>
   </section>
  </div>
  <div class="settingsFooter"><span>Настройки сохраняются автоматически на этом устройстве.</span></div>
