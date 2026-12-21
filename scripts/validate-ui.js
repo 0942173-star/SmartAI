@@ -40,7 +40,7 @@ if (missingTargets.length) fail("Settings navigation targets missing sections: "
 
 const requiredControls = [
   "theme", "fontSize", "chatWidth", "compactMode", "animations",
-  "replyStyle", "reasoningEffort", "webSearch", "allowSwears", "agentMode",
+  "replyStyle", "personality", "reasoningEffort", "webSearch", "allowSwears", "agentMode",
   "enterToSend", "speakReplies", "voiceLanguage", "speechRate",
   "memoryEnabled", "memoryNotes", "clearMemory", "exportAllChats",
   "clearAllHistory", "testConnection", "resetSettings", "resetAppearance"
@@ -55,7 +55,7 @@ const requiredActions = [
 const missingActions = requiredActions.filter(id => !html.includes("getElementById('" + id + "').addEventListener"));
 if (missingActions.length) fail("Settings actions without click handlers: " + missingActions.join(", "));
 
-for (const setting of ["replyStyle", "reasoningEffort", "webSearch", "agentMode", "memoryContext"]) {
+for (const setting of ["replyStyle", "personality", "reasoningEffort", "webSearch", "agentMode", "memoryContext", "knowledgeContext", "feedbackContext"]) {
   if (!server.includes("userSettings." + setting)) fail("Server does not process setting: " + setting);
 }
 
@@ -101,11 +101,11 @@ for (const [label, marker] of serverQualityChecks) {
 
 const downloadPageChecks = [
   ["download page title", "Vortex — Скачать приложение"],
-  ["Windows 1.4.2 installer link", "Vortex.Setup.1.4.2.exe"],
+  ["Windows 1.5.0 installer link", "Vortex.Setup.1.5.0.exe"],
   ["iPhone web app instructions", "На экран Домой"],
   ["Android PWA installation instructions", "Google Chrome на Android"],
   ["Android install is explicitly a PWA, not an APK", "без отдельного APK"],
-  ["Vortex release version matches installer", "Vortex.Setup.1.4.2.exe"],
+  ["Vortex release version matches installer", "Vortex.Setup.1.5.0.exe"],
   ["search engine canonical URL", "rel=\"canonical\""],
   ["Vortex software structured data", "\"@type\":\"SoftwareApplication\""],
   ["download page feature section", "Всё важное — в одном помощнике"]
@@ -130,6 +130,12 @@ for (const [label, ok] of imageGenerationChecks) {
 
 const clientQualityChecks = [
   ["manual summarize command", "/summarize"],
+  ["local RAG retrieval", "retrieveKnowledgeContext(query)"],
+  ["PDF extraction endpoint", "/api/extract-document"],
+  ["multi-step agent research", "runAgentResearch"],
+  ["answer feedback controls", "addFeedback(element,text)"],
+  ["email draft integration", "openMailDraft"],
+  ["calendar export integration", "exportCalendarEvent"],
   ["streaming enabled in chat client", "stream:true"],
   ["friendly network error handling", "Похоже, пропало соединение"],
   ["clickable word correction UI", "function renderClickableWords"],
@@ -156,7 +162,7 @@ if (!process.exitCode) {
 const mobileUpdateChecks = [
   ["Mobile PWA update notice", html.includes("vortex-update-notice")],
   ["Manual service worker activation", html.includes("VORTEX_SKIP_WAITING") && serviceWorker.includes("VORTEX_SKIP_WAITING")],
-  ["PWA cache versioned", serviceWorker.includes("vortex-shell-v1.4.2")],
+  ["PWA cache versioned", serviceWorker.includes("vortex-shell-v1.5.0")],
   ["Update checks bypass HTTP cache", html.includes('updateViaCache:"none"')],
   ["Periodic PWA update check", html.includes("60*60*1000")]
 ];
