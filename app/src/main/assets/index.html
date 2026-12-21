@@ -966,6 +966,14 @@ body:not(.authenticated) .top,body:not(.authenticated) .appShell,body:not(.authe
 .authField input:focus{border-color:#9470ff;box-shadow:0 0 0 3px #9470ff22}
 .authPrimary:disabled,.authGoogle:disabled{opacity:.58;cursor:wait}
 .authMethods button:focus-visible,.authPrimary:focus-visible,.authGoogle:focus-visible{outline:2px solid #c4a8ff;outline-offset:3px}
+
+/* Vortex subscription tier selector */
+.vortexPlans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.vortexPlan{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #45404f;border-radius:13px;background:#20202a;color:#f4f1ff;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s,background .2s}
+.vortexPlan:hover{transform:translateY(-2px);border-color:#8c68d8}.vortexPlan.selected{border-color:#a77aff;background:#302443;box-shadow:0 0 0 1px #a77aff55}
+.vortexPlan .planName{font-size:12px;font-weight:800;letter-spacing:1.5px;color:#c6a4ff}.vortexPlan strong{font-size:14px}.vortexPlan small{font-size:11px;line-height:1.5;color:#b5b0c2}.vortexPlan .planSelect{margin-top:auto;padding-top:5px;font-size:11px;font-weight:700;color:#d7bdff}.planCurrent{padding:11px 13px;border-radius:10px;background:#292432;color:#e3d2ff;font-size:13px;font-weight:650}
+@media(max-width:620px){.vortexPlans{grid-template-columns:1fr}.vortexPlan{min-height:0}}
+body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .vortexPlan small{color:#666}body.light .vortexPlan.selected{background:#f3edff;border-color:#8a62d2}body.light .planCurrent{background:#f0eaff;color:#4c347c}
 </style></head><body class="authenticated"><div class="spaceWallpaper" aria-hidden="true"></div>
 <header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.7.2</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
@@ -973,6 +981,7 @@ body:not(.authenticated) .top,body:not(.authenticated) .appShell,body:not(.authe
  <nav class="settingsNav" aria-label="Разделы настроек">
   <button type="button" data-settings-target="settingAppearance">Внешний вид</button>
   <button type="button" data-settings-target="settingAssistant">Помощник</button>
+  <button type="button" data-settings-target="settingPlans">Подписка</button>
   <button type="button" data-settings-target="settingInput">Ввод и голос</button>
   <button type="button" data-settings-target="settingMemory">Память</button>
   <button type="button" data-settings-target="settingData">Данные</button>
@@ -996,6 +1005,17 @@ body:not(.authenticated) .top,body:not(.authenticated) .appShell,body:not(.authe
    <label class="setting"><span class="settingCopy"><strong>Поиск в интернете</strong><small>Vortex будет искать свежую информацию и добавлять ссылки на источники.</small></span><input id="webSearch" type="checkbox"></label>
    <label class="setting"><span class="settingCopy"><strong>Разрешить разговорную лексику</strong><small>Если выключить, ИИ будет избегать ненормативных выражений.</small></span><input id="allowSwears" type="checkbox"></label>
    <label class="setting"><span class="settingCopy"><strong>Планирование задач</strong><small>ИИ будет сначала составлять план, затем последовательно разбирать задачу. Это не управление компьютером.</small></span><input id="agentMode" type="checkbox"></label>
+  </section>
+  <section class="settingsGroup" id="settingPlans">
+   <h3>Уровни Vortex</h3>
+   <p class="settingsIntro">Выбери режим работы ИИ. Сейчас это предварительный выбор возможностей: регистрация и приём платежей временно отключены, поэтому покупка и проверка оплаченной подписки ещё не работают.</p>
+   <div class="vortexPlans">
+    <button type="button" class="vortexPlan" data-plan="vip"><span class="planName">VIP</span><strong>Уверенный помощник</strong><small>Глубокое рассуждение, до 5 000 токенов ответа, тщательная проверка сложных задач.</small><span class="planSelect">Выбрать VIP</span></button>
+    <button type="button" class="vortexPlan" data-plan="plus"><span class="planName">Plus</span><strong>Продвинутый режим</strong><small>Глубокое рассуждение, до 7 000 токенов ответа, расширенный разбор кода и документов.</small><span class="planSelect">Выбрать Plus</span></button>
+    <button type="button" class="vortexPlan" data-plan="premium"><span class="planName">Premium</span><strong>Максимальный режим</strong><small>До 9 000 токенов ответа, усиленная проверка результата и приоритетная конфигурация модели, если она задана на сервере.</small><span class="planSelect">Выбрать Premium</span></button>
+   </div>
+   <div class="planCurrent" id="planCurrent" aria-live="polite">Текущий режим: VIP</div>
+   <p class="settingsIntro">Реальная сила модели зависит от подключённого ИИ-провайдера и доступных ему моделей. Для платных подписок позже понадобится безопасная проверка платежей на сервере.</p>
   </section>
   <section class="settingsGroup" id="settingInput">
    <h3>Ввод и голос</h3><p class="settingsIntro">Настройте отправку сообщений, распознавание речи и озвучивание ответов.</p>
@@ -1075,11 +1095,19 @@ function persistCurrent(){if(!conversation.length)return;let item=chats.find(c=>
 function loadChat(id){const item=chats.find(c=>c.id===id);if(!item)return;currentChatId=id;conversation=Array.isArray(item.messages)?item.messages.slice():[];renderConversation();renderHistory();document.getElementById('historySidebar').classList.add('collapsed')}
 function renderConversation(){chat.innerHTML='';if(!conversation.length){chat.innerHTML='<div class="welcome" id="welcome"><div class="welcomeEyebrow">ВАШ ИИ-ПОМОЩНИК</div><b>С чего начнём?</b><p>Работайте с текстом, идеями, файлами и изображениями в одном пространстве.</p><div class="promptSuggestions"><button type="button" data-prompt="Объясни сложную тему простыми словами и приведи пример."><span>◈</span><strong>Объяснить тему</strong><small>Разобраться в сложном</small></button><button type="button" data-prompt="Помоги написать и улучшить текст. Сначала уточни его цель и аудиторию."><span>✎</span><strong>Написать текст</strong><small>Письма, идеи, документы</small></button><button type="button" data-prompt="Помоги придумать несколько сильных идей для моего проекта."><span>✧</span><strong>Найти идеи</strong><small>Мозговой штурм</small></button><button type="button" data-prompt="Проанализируй задачу и предложи пошаговый план решения."><span>⌘</span><strong>Решить задачу</strong><small>План действий по шагам</small></button><button type="button" data-prompt="Сделай краткий конспект этого материала с главными тезисами."><span>▤</span><strong>Конспект</strong><small>Выделить главное</small></button><button type="button" data-prompt="Проверь этот текст или код на ошибки и предложи исправления."><span>✓</span><strong>Проверить</strong><small>Найти ошибки</small></button></div></div>';return}conversation.forEach((m,index)=>{const txt=typeof m.content==='string'?m.content:(m.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(txt)add(txt,m.role==='user'?'user':'bot',m.role==='assistant'?index:undefined)})}
 async function generateChatTitle(){const item=chats.find(c=>c.id===currentChatId);if(!item||item.title!=='Новый чат')return;const first=conversation.find(m=>m.role==='user');const firstText=typeof first?.content==='string'?first.content:(first?.content||[]).filter(p=>p.type==='text').map(p=>p.text).join(' ');if(!firstText)return;try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Придумай короткий заголовок для этого диалога (2–6 слов). Не используй кавычки, точку и пояснения. Отрази главную тему запроса. Запрос: '+firstText.slice(0,1200)}],settings:{replyStyle:'short',reasoningEffort:'low',webSearch:false,allowSwears:false}})});const d=await r.json();if(r.ok&&d.reply){item.title=d.reply.trim().replace(/^["«]|["»]$/g,'') .split(/\n/)[0].slice(0,60)||'Новый чат';item.updatedAt=Date.now();saveChats();renderHistory()}}catch(e){}}
-const defaults={replyStyle:'balanced',personality:'neutral',allowSwears:true,theme:'dark',reasoningEffort:'medium',webSearch:false,speakReplies:false,memoryEnabled:false,agentMode:false,researchMode:false,codingMode:false,fontSize:'15',chatWidth:'88',animations:true,compactMode:false,enterToSend:true,voiceLanguage:'ru-RU',speechRate:'1'};
+const defaults={replyStyle:'balanced',personality:'neutral',allowSwears:true,theme:'dark',subscriptionTier:'vip',reasoningEffort:'medium',webSearch:false,speakReplies:false,memoryEnabled:false,agentMode:false,researchMode:false,codingMode:false,fontSize:'15',chatWidth:'88',animations:true,compactMode:false,enterToSend:true,voiceLanguage:'ru-RU',speechRate:'1'};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem('smartai-settings')||'{}')}}catch{}
-const settingIds=['replyStyle','personality','allowSwears','reasoningEffort','webSearch','theme','fontSize','chatWidth','animations','compactMode','enterToSend','speakReplies','memoryEnabled','agentMode','researchMode','codingMode','voiceLanguage','speechRate'];
+const settingIds=['replyStyle','personality','allowSwears','subscriptionTier','reasoningEffort','webSearch','theme','fontSize','chatWidth','animations','compactMode','enterToSend','speakReplies','memoryEnabled','agentMode','researchMode','codingMode','voiceLanguage','speechRate'];
+function applyPlanSelection(){
+ const tier=['vip','plus','premium'].includes(settings.subscriptionTier)?settings.subscriptionTier:'vip';
+ document.querySelectorAll('.vortexPlan').forEach(button=>button.classList.toggle('selected',button.dataset.plan===tier));
+ const labels={vip:'VIP — глубокое рассуждение и ответы до 5 000 токенов',plus:'Plus — расширенный разбор и ответы до 7 000 токенов',premium:'Premium — максимальный режим и ответы до 9 000 токенов'};
+ const status=document.getElementById('planCurrent');if(status)status.textContent='Текущий режим: '+labels[tier];
+}
+document.querySelectorAll('.vortexPlan').forEach(button=>button.addEventListener('click',()=>{settings.subscriptionTier=button.dataset.plan;saveSettings();applyPlanSelection();hint.textContent='Выбран режим '+button.dataset.plan.toUpperCase()+'. Оплата пока не подключена.'}));
 function applySettings(){
+ applyPlanSelection();
  document.getElementById('agentModeButton')?.classList.toggle('active',!!settings.agentMode);
  document.getElementById('researchModeButton')?.classList.toggle('active',!!settings.researchMode);
  document.getElementById('codexModeButton')?.classList.toggle('active',!!settings.codingMode);
