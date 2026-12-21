@@ -24,9 +24,20 @@ for (let i = 0; i < scriptBlocks.length; i++) {
   }
 }
 
-if (html.includes('id="authGate"') || html.includes('src="./auth.js"')) fail("Registration UI must remain disabled in public mode.");
-if (!html.includes('<body class="authenticated">')) fail("Public mode must open the chat without an account.");
-if (server.includes("verifySupabaseAccessToken") || server.includes("SUPABASE_JWT_SECRET")) fail("Supabase authentication must be disabled in public mode.");
+const authClient = fs.readFileSync(path.join(root, "app/src/main/assets/auth.js"), "utf8");
+const requiredAuthElements = ["authGate", "authStatus", "authForm", "authEmail", "authPhone", "authOtp", "authSendCode", "authVerifyCode", "authGoogle", "accountButton"];
+const missingAuthElements = requiredAuthElements.filter(id => !html.includes('id="' + id + '"'));
+if (missingAuthElements.length) fail("Authentication UI elements missing: " + missingAuthElements.join(", "));
+if (!html.includes('src="/auth.js"') || !html.includes('src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"')) fail("Authentication client libraries are not loaded.");
+for (const [label, marker] of [
+  ["email one-time password flow", "signInWithOtp"],
+  ["phone SMS one-time password flow", 'type: "sms"'],
+  ["Google OAuth flow", 'provider: "google"'],
+  ["verified session persistence", "persistSession: true"],
+  ["session token forwarding", 'headers.set("Authorization"'],
+  ["logout action", "client.auth.signOut"]
+]) if (!authClient.includes(marker)) fail("Missing authentication feature: " + label);
+if (!server.includes('app.get("/api/auth/config"') || !server.includes("createRemoteJWKSet") || !server.includes("jwtVerify") || !server.includes('app.use("/api", async')) fail("Server-side Supabase session verification is missing.");
 
 const markupEnd = html.indexOf("<script");
 const markup = markupEnd >= 0 ? html.slice(0, markupEnd) : html;
