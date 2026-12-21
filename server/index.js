@@ -37,25 +37,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Per-IP API throttling: 30 calls per minute.
-const apiRateBuckets = new Map();
-app.use("/api", (req, res, next) => {
-  const now = Date.now();
-  const key = req.ip || req.socket.remoteAddress || "unknown";
-  let bucket = apiRateBuckets.get(key);
-  if (!bucket || now - bucket.startedAt >= 60000) bucket = { startedAt: now, count: 0 };
-  bucket.count += 1;
-  if (!apiRateBuckets.has(key) && apiRateBuckets.size >= 5000) {
-    for (const [ip, entry] of apiRateBuckets) {
-      if (now - entry.startedAt >= 60000) apiRateBuckets.delete(ip);
-    }
-    if (apiRateBuckets.size >= 5000) apiRateBuckets.delete(apiRateBuckets.keys().next().value);
-  }
-  apiRateBuckets.set(key, bucket);
-  if (bucket.count > 120) return res.status(429).json({ error: "Слишком много запросов. Подождите минуту и попробуйте снова." });
-  next();
-});
-
+// No application-level question quota. Upstream provider limits still apply to cloud requests.
 app.use(express.json({ limit: "12mb" }));
 const webAppDir = path.join(__dirname, "..", "app", "src", "main", "assets");
 app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePath) { if (/\.(html|webmanifest|js)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache"); } }));
