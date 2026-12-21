@@ -45,7 +45,7 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "openai": "^4.86.1",
+    "openai": "^7.77.0",
     "pdf-parse": "^1.1.1",
     "jose": "^5.10.0"
   }
