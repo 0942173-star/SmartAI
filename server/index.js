@@ -813,7 +813,10 @@ app.post("/api/chat", async (req, res) => {
     const streamingRequested = req.body?.stream === true && !containsImage;
     const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget, store: false };
     let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
-    const useDeepSeek = userSettings.aiProvider === "deepseek" && !containsImage;
+    const useDeepSeek = !containsImage && (userSettings.aiProvider === "deepseek" || (!openaiApiKey && !cloudflareConfigured && Boolean(deepseekApiKey)));
+    if (containsImage && !openaiApiKey && !cloudflareConfigured) {
+      return res.status(503).json({ error: "Для анализа изображений настройте OpenAI или Cloudflare. DeepSeek сейчас подключён только для текстового чата." });
+    }
     if (useDeepSeek && !deepseekApiKey) {
       return res.status(503).json({ error: "DeepSeek не настроен на сервере. Добавьте DEEPSEEK_API_KEY в переменные окружения Render." });
     }
