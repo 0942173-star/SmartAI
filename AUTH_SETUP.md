@@ -17,7 +17,7 @@
 
 В Supabase → Authentication → URL Configuration:
 - Site URL: `https://smartai-ttg2.onrender.com`
-- Redirect URLs: `https://smartai-ttg2.onrender.com/`
+- Redirect URLs: `https://smartai-ttg2.onrender.com/` и `vortex://auth-callback` (для Windows-приложения).
 
 ## 3. Включить Google
 
