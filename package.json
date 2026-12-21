@@ -1,6 +1,6 @@
 {
   "name": "vortex-desktop",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "Vortex AI desktop app for Windows",
   "main": "desktop/main.js",
   "private": true,
