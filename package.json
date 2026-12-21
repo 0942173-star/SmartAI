@@ -10,8 +10,8 @@
     "start:server": "node server/index.js"
   },
   "devDependencies": {
-    "electron": "34.2.0",
-    "electron-builder": "26.0.12"
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.smartai.desktop",
