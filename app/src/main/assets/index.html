@@ -640,6 +640,80 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
   .entry #speakLast, .entry #send { font-size: 11px; min-height: 46px; }
   .entry #attach, .entry #fileAttach { font-size: 18px; }
 }
+
+/* Vortex 1.5.3 — polished mobile layout */
+@media(max-width:760px){
+  html,body{height:100%;min-height:100%;overflow:hidden}
+  body{min-height:100dvh}
+  .top{height:auto!important;min-height:58px!important;padding:calc(8px + env(safe-area-inset-top)) 12px 8px!important;gap:10px!important}
+  .topIcon,.settingsBtn{min-width:42px!important;min-height:42px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:12px!important}
+  .topContext{flex-direction:column!important;align-items:flex-start!important;gap:2px!important}
+  .topContext strong{font-size:15px!important;line-height:1.15}
+  .topContext span{display:block!important;border:0!important;padding:0!important;font-size:10px!important;line-height:1.2;color:#a8a8b8!important}
+  .settingsBtn{font-size:12px!important;padding:0 12px!important}
+  .appShell{min-height:0!important}
+  .chatArea{min-height:0!important}
+  .chat{padding:18px 12px 14px!important;gap:14px!important}
+  .msg{max-width:94%!important;padding:12px 13px!important;border-radius:15px!important;font-size:15px!important;line-height:1.5!important}
+  .msg.bot{max-width:100%!important}
+  .bottom{padding:9px 10px calc(10px + env(safe-area-inset-bottom))!important}
+  .bottom .entry{
+    display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    grid-template-areas:"image agent research research research" "prompt prompt prompt prompt prompt" "photo file voice read send"!important;
+    align-items:center!important;
+    gap:7px!important;
+    min-height:0!important;
+    padding:9px!important;
+    border-radius:17px!important;
+    background:rgba(25,28,40,.96)!important;
+  }
+  .entry #imageMode{grid-area:image!important}
+  .entry #agentModeButton{grid-area:agent!important}
+  .entry #researchModeButton{grid-area:research!important}
+  .entry #prompt{grid-area:prompt!important;width:100%!important;min-height:46px!important;max-height:30dvh!important;padding:11px 10px!important;border:1px solid #343d52!important;border-radius:12px!important;background:#171c29!important;font-size:16px!important;line-height:1.4!important}
+  .entry #attach{grid-area:photo!important}
+  .entry #fileAttach{grid-area:file!important;display:flex!important}
+  .entry #voiceInput{grid-area:voice!important;display:flex!important}
+  .entry #speakLast{grid-area:read!important;display:flex!important}
+  .entry #send{grid-area:send!important}
+  .entry .modeButton{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;max-width:none!important;min-width:0!important;min-height:36px!important;
+    padding:0 5px!important;border-radius:10px!important;font-size:10px!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  .entry #researchModeButton{grid-column:span 3}
+  .entry #attach,.entry #fileAttach,.entry #voiceInput,.entry #speakLast,.entry #send{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;
+    flex:initial!important;margin:0!important;border-radius:12px!important;font-size:15px!important;
+  }
+  .entry #send{background:#7564ed!important;color:#fff!important;font-size:20px!important}
+  .entry #attach,.entry #fileAttach,.entry #voiceInput,.entry #speakLast{background:#30394b!important;color:#e5e9f4!important}
+  .composerTools{padding:7px 2px 0!important}
+  .proofreadButton{min-height:36px!important;padding:8px 11px!important;border-radius:10px!important;font-size:11px!important}
+  .hint{font-size:10px!important;margin-top:6px!important}
+  .preview{margin-bottom:8px!important}
+  .settingsHeader{padding:calc(12px + env(safe-area-inset-top)) 14px 12px!important;min-height:64px!important}
+  .settingsHeader h2{font-size:19px!important}
+  .settingsHeader p{font-size:11px!important;line-height:1.4!important}
+  .settingsNav{gap:6px!important;padding:9px 12px!important}
+  .settingsNav button{min-height:38px!important;padding:8px 12px!important;font-size:11px!important}
+  .settingsScroll{padding:13px 12px calc(24px + env(safe-area-inset-bottom))!important}
+  .settingsGroup{padding:14px!important;margin-bottom:11px!important;border-radius:13px!important}
+  .settingsGroup .setting{min-height:56px!important;gap:10px!important}
+  .settingsGroup select{min-width:105px!important;max-width:48%!important;min-height:38px!important}
+  .settingsAction{min-height:44px!important;border-radius:10px!important}
+}
+@media(max-width:380px){
+  .top{gap:7px!important;padding-left:9px!important;padding-right:9px!important}
+  .settingsBtn{padding:0 9px!important;font-size:11px!important}
+  .bottom .entry{gap:5px!important;padding:7px!important}
+  .entry .modeButton{font-size:9px!important}
+  .entry #attach,.entry #fileAttach,.entry #voiceInput,.entry #speakLast,.entry #send{height:42px!important;min-height:42px!important}
+}
+@media(prefers-reduced-motion:reduce){.top,.bottom,.settingsGroup,.msg{animation:none!important;transition:none!important}}
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
 <header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.2</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
