@@ -351,15 +351,25 @@ async function generatePollinationsImage(prompt) {
 app.post("/api/generate-image", async (req, res) => {
   try {
     const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
-    if (!prompt || prompt.length > 2048) {
-      return res.status(400).json({ error: "Опиши изображение (до 2048 символов)." });
+    if (!prompt || prompt.length > 4000) {
+      return res.status(400).json({ error: "Опиши изображение (до 4000 символов)." });
     }
+    const referenceImage = typeof req.body?.referenceImage === "string" ? req.body.referenceImage : "";
+    if (referenceImage && (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(referenceImage) || referenceImage.length > 7_000_000)) {
+      return res.status(400).json({ error: "Референс должен быть JPG, PNG или WebP размером до 5 МБ." });
+    }
+    const allowedRatios = new Set(["auto","1:1","4:5","3:4","2:3","9:16","16:9","3:2","4:3","21:9","match_first_image"]);
+    const requestedRatio = String(req.body?.aspectRatio || "auto");
+    const aspectRatio = allowedRatios.has(requestedRatio) ? requestedRatio : "auto";
+    const requestedResolution = String(req.body?.resolution || "2k");
+    const resolution = ["1MP","2k","4k"].includes(requestedResolution) ? requestedResolution : "2k";
 
     const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
     const accountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
     // Anonymous Pollinations fallback keeps image generation available without credentials.
     // Prefer the existing Cloudflare FLUX path whenever its account is configured.
     if (!apiToken || !accountId) {
+      if (referenceImage) return res.status(503).json({ error: "Для редактирования фотографии нужен подключённый FLUX 3.1 в Cloudflare. Резервный генератор не умеет сохранять исходное фото." });
       try {
         return res.json(await generatePollinationsImage(prompt));
       } catch (pollinationsError) {
@@ -370,9 +380,9 @@ app.post("/api/generate-image", async (req, res) => {
       }
     }
 
-    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
-      encodeURIComponent(accountId) +
-      "/ai/run/@cf/black-forest-labs/flux-1-schnell";
+    // Premium FLUX 3.1: higher-fidelity generation, native aspect ratios and reference-image editing.
+    // If the account cannot access this third-party model, text-only requests fall back to FLUX Schnell.
+    const premiumModel = cleanEnv(process.env.CLOUDFLARE_IMAGE_MODEL) || "black-forest-labs/flux-3.1-image";
 
     // Rewrite the request as a precise visual prompt without changing its intent.
     let generationPrompt = prompt;
@@ -406,6 +416,54 @@ app.post("/api/generate-image", async (req, res) => {
     } catch (promptError) {
       console.warn("Image prompt optimization failed; using original prompt:", promptError?.message || promptError);
     }
+    const premiumInput = {
+      prompt: generationPrompt,
+      aspect_ratio: referenceImage ? (aspectRatio === "auto" ? "match_first_image" : aspectRatio) : aspectRatio,
+      resolution,
+      mode: "quality",
+      output_format: "jpeg"
+    };
+    if (referenceImage) premiumInput.images = [referenceImage];
+
+    const premiumResponse = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run",
+      {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ model: premiumModel, input: premiumInput }),
+        signal: AbortSignal.timeout(180000)
+      }
+    );
+    const premiumData = await premiumResponse.json().catch(() => ({}));
+    const premiumImageUrl = premiumData?.result?.image || premiumData?.result?.url || "";
+    if (premiumResponse.ok && typeof premiumImageUrl === "string" && /^https:\/\//i.test(premiumImageUrl)) {
+      const imageResponse = await fetch(premiumImageUrl, { headers: { "Accept": "image/*" }, signal: AbortSignal.timeout(90000) });
+      const imageType = imageResponse.headers.get("content-type") || "image/jpeg";
+      if (imageResponse.ok && imageType.startsWith("image/")) {
+        const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
+        if (imageBytes.length && imageBytes.length <= 20 * 1024 * 1024) {
+          return res.json({
+            image: "data:" + imageType.split(";")[0] + ";base64," + imageBytes.toString("base64"),
+            model: premiumModel,
+            provider: "FLUX 3.1",
+            quality: resolution,
+            aspectRatio: premiumInput.aspect_ratio
+          });
+        }
+      }
+      console.warn("FLUX 3.1 returned an inaccessible or invalid image URL; trying legacy FLUX.");
+    } else {
+      const detail = premiumData?.errors?.map(item => item.message).filter(Boolean).join("; ")
+        || premiumData?.error?.message || premiumData?.message || ("HTTP " + premiumResponse.status);
+      console.warn("FLUX 3.1 unavailable; trying legacy FLUX:", String(detail).slice(0, 300));
+      if (referenceImage) {
+        return res.status(502).json({ error: "Не удалось обработать референс через FLUX 3.1. Проверь доступ к модели black-forest-labs/flux-3.1-image и её условия в Cloudflare. Фото не было проигнорировано." });
+      }
+    }
+
+    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
+      encodeURIComponent(accountId) +
+      "/ai/run/@cf/black-forest-labs/flux-1-schnell";
     const requestModel = (text) => fetch(endpoint, {
       method: "POST",
       headers: {
