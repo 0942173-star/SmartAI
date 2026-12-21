@@ -67,7 +67,7 @@ const serverQualityChecks = [
   ["adaptive reasoning implementation", "function estimateReasoningEffort"],
   ["strong-model task completion rubric", "СТАНДАРТ РАБОТЫ СИЛЬНОЙ МОДЕЛИ"],
   ["adaptive output token budget", "outputTokenBudget"],
-  ["complex OpenAI answer verification pass", "second-pass quality review"],
+  ["adaptive OpenAI answer verification pass", "Adaptive second-pass review"],
   ["assistant correction behavior", "прямо признай её и исправь ответ"],
   ["user feedback obedience rules", "ПРЯМЫЕ ЗАМЕЧАНИЯ И КОРРЕКЦИЯ ПОВЕДЕНИЯ ПОЛЬЗОВАТЕЛЕМ"],
   ["carry user correction through current chat", "Считай конкретное исправление активной инструкцией"],
