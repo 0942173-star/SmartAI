@@ -65,6 +65,22 @@
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       });
 
+      if (window.smartAIAuth && typeof window.smartAIAuth.onAuthDeepLink === "function") {
+        window.smartAIAuth.onAuthDeepLink(async rawUrl => {
+          try {
+            const callbackUrl = new URL(rawUrl);
+            const code = callbackUrl.searchParams.get("code");
+            if (!code) throw new Error("Google не вернул код авторизации.");
+            const exchange = await client.auth.exchangeCodeForSession(code);
+            if (exchange.error) throw exchange.error;
+            updateSession(exchange.data.session);
+            say("Вход через Google выполнен.");
+          } catch (error) {
+            say(error.message || "Не удалось завершить вход через Google.", true);
+          }
+        });
+      }
+
       window.fetch = async (input, init = {}) => {
         const url = typeof input === "string" ? input : (input && input.url) || "";
         if (url.startsWith(API_ORIGIN + "/api/") && !url.startsWith(API_ORIGIN + "/api/auth/config")) {
@@ -144,11 +160,19 @@
     googleButton.disabled = true;
     say("Переходим к Google…");
     try {
+      const desktop = Boolean(window.smartAIAuth);
       const result = await client.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: API_ORIGIN + "/" }
+        options: {
+          redirectTo: desktop ? "vortex://auth-callback" : API_ORIGIN + "/",
+          skipBrowserRedirect: desktop
+        }
       });
       if (result.error) throw result.error;
+      if (desktop && result.data && result.data.url) {
+        const opened = await window.smartAIAuth.openAuthUrl(result.data.url);
+        if (!opened || !opened.ok) throw new Error(opened && opened.message || "Не удалось открыть окно Google.");
+      }
     } catch (error) {
       say(error.message || "Не удалось начать вход через Google.", true);
       googleButton.disabled = false;
