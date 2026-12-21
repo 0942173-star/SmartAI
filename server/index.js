@@ -848,9 +848,8 @@ app.post("/api/chat", async (req, res) => {
     let reply = cleanModelReply(extractModelText(data));
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
 
-    // A second-pass quality review is reserved for complex OpenAI requests to catch omissions,
-    // contradictions and unsupported claims before the answer reaches the user.
-    if (provider === "OpenAI" && reasoningEffort === "high" && !hasInternalLeak(reply) && reply.length > 80) {
+    // Adaptive second-pass review independently checks medium and high-complexity answers for omissions, contradictions and unsupported claims.
+    if (provider === "OpenAI" && ["medium", "high"].includes(reasoningEffort) && !hasInternalLeak(reply) && reply.length > 80) {
       try {
         const reviewInput = [
           ...toOpenAIInput(messagesForModel),
@@ -863,8 +862,8 @@ app.post("/api/chat", async (req, res) => {
           body: JSON.stringify({
             model: openaiModel,
             input: reviewInput,
-            reasoning: { effort: "high" },
-            max_output_tokens: 7000,
+            reasoning: { effort: reasoningEffort === "high" ? "high" : "medium" },
+            max_output_tokens: reasoningEffort === "high" ? 7000 : 5000,
             store: false
           }),
           signal: AbortSignal.timeout(90000)
