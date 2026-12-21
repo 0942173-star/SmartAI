@@ -6,7 +6,6 @@ const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "app/src/main/assets/index.html"), "utf8");
 const downloadPage = fs.readFileSync(path.join(root, "app/src/main/assets/download.html"), "utf8");
 const server = fs.readFileSync(path.join(root, "server/index.js"), "utf8");
-const authClient = fs.readFileSync(path.join(root, "app/src/main/assets/auth.js"), "utf8");
 const serviceWorker = fs.readFileSync(path.join(root, "app/src/main/assets/service-worker.js"), "utf8");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
@@ -25,33 +24,9 @@ for (let i = 0; i < scriptBlocks.length; i++) {
   }
 }
 
-try {
-  new Function(authClient);
-} catch (error) {
-  fail("Authentication client has a syntax error: " + error.message);
-}
-
-for (const [label, marker] of [
-  ["country-search phone picker", "countrySearch: true"],
-  ["international phone number validation", "phoneWidget.isValidNumber()"],
-  ["E.164 phone number submission", "phoneWidget.getNumber()"],
-  ["phone and email required-state switching", "phoneInput.required = method === \"phone\""],
-  ["email and phone fields are independently shown", "emailField.hidden = method !== \"email\""],
-  ["OTP verification", "client.auth.verifyOtp(payload)"],
-  ["Google OAuth", 'provider: "google"'],
-  ["desktop OAuth callback", "exchangeCodeForSession(code)"],
-  ["resend-code cooldown", "startResendCooldown(30)"]
-]) {
-  if (!authClient.includes(marker)) fail("Missing authentication feature: " + label);
-}
-
-for (const marker of [
-  'id="authEmail"', 'id="authPhone"', 'id="authEmailField"', 'id="authPhoneField"',
-  'intl-tel-input@25.3.1', 'src="./auth.js"'
-]) {
-  if (!html.includes(marker)) fail("Missing authentication UI element or dependency: " + marker);
-}
-if (!server.includes("https://cdn.jsdelivr.net")) fail("CSP does not allow the country picker dependency.");
+if (html.includes('id="authGate"') || html.includes('src="./auth.js"')) fail("Registration UI must remain disabled in public mode.");
+if (!html.includes('<body class="authenticated">')) fail("Public mode must open the chat without an account.");
+if (server.includes("verifySupabaseAccessToken") || server.includes("SUPABASE_JWT_SECRET")) fail("Supabase authentication must be disabled in public mode.");
 
 const markupEnd = html.indexOf("<script");
 const markup = markupEnd >= 0 ? html.slice(0, markupEnd) : html;
