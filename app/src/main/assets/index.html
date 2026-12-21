@@ -851,8 +851,8 @@ async function preparePhotoForUpload(file){
    try{bitmap=await createImageBitmap(file);width=bitmap.width;height=bitmap.height;draw=(ctx,w,h)=>ctx.drawImage(bitmap,0,0,w,h)}catch{}
   }
   if(!bitmap){
-   objectUrl=URL.createObjectURL(file);image=new Image();image.src=objectUrl;
-   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Телефон не смог открыть этот формат фото. На iPhone выбери «Наиболее совместимый» формат в настройках камеры или отправь JPG/PNG.'))});
+   objectUrl=URL.createObjectURL(file);image=new Image();
+   const imageLoaded=new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Телефон не смог открыть этот формат фото. На iPhone выбери «Наиболее совместимый» формат в настройках камеры или отправь JPG/PNG.'))});image.src=objectUrl;await imageLoaded;
    width=image.naturalWidth;height=image.naturalHeight;draw=(ctx,w,h)=>ctx.drawImage(image,0,0,w,h);
   }
   if(!width||!height)throw new Error('Не удалось определить размер изображения.');
