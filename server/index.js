@@ -326,6 +326,28 @@ app.get("/health", (_req, res) => {
 });
 
 
+async function generatePollinationsImage(prompt) {
+  const pollinationsUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+    "?width=1024&height=1024&model=flux&nologo=true";
+  const generated = await fetch(pollinationsUrl, {
+    headers: { "Accept": "image/*", "User-Agent": "Vortex/1.0" },
+    signal: AbortSignal.timeout(120000)
+  });
+  const type = generated.headers.get("content-type") || "";
+  if (!generated.ok || !type.startsWith("image/")) {
+    throw new Error("Pollinations HTTP " + generated.status + " или сервис не вернул изображение");
+  }
+  const bytes = Buffer.from(await generated.arrayBuffer());
+  if (!bytes.length || bytes.length > 12 * 1024 * 1024) {
+    throw new Error("Pollinations вернул пустое или слишком большое изображение");
+  }
+  return {
+    image: "data:" + type.split(";")[0] + ";base64," + bytes.toString("base64"),
+    model: "Pollinations FLUX",
+    provider: "Pollinations"
+  };
+}
+
 app.post("/api/generate-image", async (req, res) => {
   try {
     const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
@@ -338,33 +360,12 @@ app.post("/api/generate-image", async (req, res) => {
     // Anonymous Pollinations fallback keeps image generation available without credentials.
     // Prefer the existing Cloudflare FLUX path whenever its account is configured.
     if (!apiToken || !accountId) {
-      const pollinationsUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
-        "?width=1024&height=1024&model=flux&nologo=true";
       try {
-        const generated = await fetch(pollinationsUrl, {
-          headers: { "Accept": "image/*", "User-Agent": "SmartAI/1.0" },
-          signal: AbortSignal.timeout(120000)
-        });
-        const type = generated.headers.get("content-type") || "";
-        if (!generated.ok || !type.startsWith("image/")) {
-          const detail = !generated.ok ? "HTTP " + generated.status : "сервис не вернул изображение";
-          return res.status(generated.status === 429 ? 429 : 502).json({
-            error: "Pollinations временно не смог создать изображение (" + detail + "). Попробуй позже."
-          });
-        }
-        const bytes = Buffer.from(await generated.arrayBuffer());
-        if (!bytes.length || bytes.length > 12 * 1024 * 1024) {
-          return res.status(502).json({ error: "Pollinations вернул пустое или слишком большое изображение." });
-        }
-        return res.json({
-          image: "data:" + type.split(";")[0] + ";base64," + bytes.toString("base64"),
-          model: "Pollinations FLUX",
-          provider: "Pollinations"
-        });
+        return res.json(await generatePollinationsImage(prompt));
       } catch (pollinationsError) {
         const timedOut = pollinationsError?.name === "TimeoutError" || pollinationsError?.name === "AbortError";
         return res.status(timedOut ? 504 : 502).json({
-          error: "Не удалось связаться с Pollinations: " + String(pollinationsError?.message || "ошибка сети").slice(0, 180)
+          error: "Не удалось создать изображение через резервный сервис: " + String(pollinationsError?.message || "ошибка сети").slice(0, 180)
         });
       }
     }
@@ -479,13 +480,17 @@ app.post("/api/generate-image", async (req, res) => {
       if (!upstream.ok || data.success === false) {
         const detail = readError(data, upstream.status);
         console.error("Image generation failed:", { status: upstream.status, detail });
-        if (upstream.status === 401 || upstream.status === 403) {
-          return res.status(502).json({ error: "Cloudflare отклонил API-токен. Проверь разрешения Workers AI и Account ID в Render." });
+        try {
+          const fallback = await generatePollinationsImage(prompt);
+          fallback.fallbackReason = "Cloudflare: " + String(detail).slice(0, 180);
+          return res.json(fallback);
+        } catch (fallbackError) {
+          return res.status(upstream.status === 429 ? 429 : 502).json({
+            error: "Cloudflare и резервный сервис не смогли создать изображение. Cloudflare: " +
+              String(detail).slice(0, 180) + ". Резервный сервис: " +
+              String(fallbackError?.message || "ошибка сети").slice(0, 160)
+          });
         }
-        if (upstream.status === 429) {
-          return res.status(429).json({ error: "Cloudflare временно ограничил генерацию изображений. Попробуй позже." });
-        }
-        return res.status(502).json({ error: "Cloudflare не смог создать изображение: " + String(detail).slice(0, 450) });
       }
       imageBase64 = data.result?.image || data.image || "";
     }
@@ -496,7 +501,11 @@ app.post("/api/generate-image", async (req, res) => {
     }
     if (typeof imageBase64 !== "string" || !imageBase64.length) {
       console.error("Image generation returned no image; content-type:", contentType);
-      return res.status(502).json({ error: "Cloudflare ответил, но не прислал изображение. Проверь лимиты и доступность модели FLUX." });
+      try {
+        return res.json(await generatePollinationsImage(prompt));
+      } catch (fallbackError) {
+        return res.status(502).json({ error: "Cloudflare не прислал изображение, а резервный сервис недоступен: " + String(fallbackError?.message || "ошибка сети").slice(0, 180) });
+      }
     }
 
     return res.json({
