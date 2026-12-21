@@ -1,68 +1,170 @@
 (() => {
+  "use strict";
   const API_ORIGIN = "https://smartai-ttg2.onrender.com";
   const gate = document.getElementById("authGate");
   const status = document.getElementById("authStatus");
   const form = document.getElementById("authForm");
-  const identity = document.getElementById("authIdentity");
-  const label = document.getElementById("authIdentityLabel");
+  const emailField = document.getElementById("authEmailField");
+  const phoneField = document.getElementById("authPhoneField");
+  const emailInput = document.getElementById("authEmail");
+  const phoneInput = document.getElementById("authPhone");
   const codeStep = document.getElementById("authCodeStep");
   const otp = document.getElementById("authOtp");
   const sendButton = document.getElementById("authSendCode");
   const verifyButton = document.getElementById("authVerifyCode");
   const googleButton = document.getElementById("authGoogle");
   const accountButton = document.getElementById("accountButton");
+  const finePrint = document.getElementById("authFine");
   const originalFetch = window.fetch.bind(window);
   let client = null;
   let method = "email";
   let codeSent = false;
+  let phoneWidget = null;
+  let resendTimer = null;
+  let resendUntil = 0;
 
   function say(message, error = false) {
     status.textContent = message;
     status.style.color = error ? "#ff9ba9" : "#c7b6ec";
   }
 
+  function setBusy(button, busy, busyText, normalText) {
+    button.disabled = busy;
+    button.textContent = busy ? busyText : normalText;
+  }
+
+  function clearResendTimer() {
+    if (resendTimer) window.clearInterval(resendTimer);
+    resendTimer = null;
+    resendUntil = 0;
+  }
+
+  function startResendCooldown(seconds = 30) {
+    clearResendTimer();
+    resendUntil = Date.now() + seconds * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((resendUntil - Date.now()) / 1000));
+      if (left > 0) {
+        sendButton.disabled = true;
+        sendButton.textContent = "Повторить через " + left + " с";
+      } else {
+        clearResendTimer();
+        sendButton.disabled = false;
+        sendButton.textContent = "Отправить код повторно";
+      }
+    };
+    tick();
+    resendTimer = window.setInterval(tick, 1000);
+  }
+
+  function initializePhonePicker() {
+    if (phoneWidget) return true;
+    if (typeof window.intlTelInput !== "function") {
+      say("Не загрузился список стран. Проверьте соединение и обновите страницу.", true);
+      return false;
+    }
+    phoneWidget = window.intlTelInput(phoneInput, {
+      initialCountry: "gb",
+      preferredCountries: ["gb", "us", "de", "fr", "ua", "ru", "pl", "in"],
+      countrySearch: true,
+      separateDialCode: true,
+      nationalMode: true,
+      autoPlaceholder: "aggressive",
+      formatAsYouType: true,
+      formatOnDisplay: true,
+      strictMode: true,
+      loadUtils: () => import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js")
+    });
+    phoneInput.addEventListener("countrychange", () => {
+      phoneInput.setCustomValidity("");
+    });
+    phoneInput.addEventListener("input", () => phoneInput.setCustomValidity(""));
+    return true;
+  }
+
   function setMethod(next) {
-    method = next;
+    method = next === "phone" ? "phone" : "email";
     codeSent = false;
+    clearResendTimer();
     codeStep.hidden = true;
     otp.value = "";
-    identity.value = "";
-    identity.type = method === "email" ? "email" : "tel";
-    identity.autocomplete = method === "email" ? "email" : "tel";
-    identity.placeholder = method === "email" ? "name@example.com" : "+44 7700 900000";
-    label.textContent = method === "email" ? "Электронная почта" : "Номер телефона в международном формате";
+    emailField.hidden = method !== "email";
+    phoneField.hidden = method !== "phone";
+    emailInput.required = method === "email";
+    phoneInput.required = method === "phone";
     document.querySelectorAll("[data-auth-method]").forEach(button => {
       button.classList.toggle("active", button.dataset.authMethod === method);
+      button.setAttribute("aria-pressed", String(button.dataset.authMethod === method));
     });
-    document.getElementById("authFine").textContent = method === "email"
-      ? "Проверьте папку «Спам», если письмо с кодом не пришло."
-      : "Введите номер с кодом страны, например +44 или +7.";
+    sendButton.disabled = false;
     sendButton.textContent = "Получить код";
+    finePrint.textContent = method === "email"
+      ? "На почту придёт одноразовый код. Если письма нет, проверьте папку «Спам»."
+      : "Выберите страну в списке или найдите её по названию. Номер будет отправлен в международном формате.";
+    if (method === "phone") {
+      initializePhonePicker();
+      window.setTimeout(() => phoneWidget && phoneWidget.promise && phoneWidget.promise.catch(() => {
+        say("Не удалось загрузить проверку номера. Проверьте интернет и попробуйте снова.", true);
+      }), 0);
+    }
     say("");
   }
 
   function updateSession(session) {
-    document.body.classList.toggle("authenticated", Boolean(session));
-    gate.hidden = Boolean(session);
-    if (session) {
+    const signedIn = Boolean(session && session.access_token);
+    document.body.classList.toggle("authenticated", signedIn);
+    gate.hidden = signedIn;
+    if (signedIn) {
       const user = session.user || {};
-      accountButton.textContent = "Выйти · " + (user.email || user.phone || "Аккаунт");
-      accountButton.title = user.email || user.phone || "Выйти из аккаунта";
+      const identity = user.email || user.phone || "Аккаунт";
+      accountButton.textContent = "Выйти";
+      accountButton.title = "Выйти из аккаунта " + identity;
+      accountButton.setAttribute("aria-label", "Выйти из аккаунта " + identity);
+    } else {
+      accountButton.textContent = "Выйти";
     }
+  }
+
+  async function getPhoneNumber() {
+    if (!phoneWidget) throw new Error("Сначала выберите страну для номера.");
+    try {
+      if (phoneWidget.promise) await phoneWidget.promise;
+    } catch (_) {
+      throw new Error("Не удалось загрузить проверку номера. Обновите страницу.");
+    }
+    const raw = phoneInput.value.trim();
+    if (!raw) throw new Error("Введите номер телефона.");
+    if (!phoneWidget.isValidNumber()) {
+      phoneInput.focus();
+      throw new Error("Проверьте номер: выбрана ли правильная страна и верно ли введены цифры.");
+    }
+    const e164 = phoneWidget.getNumber();
+    if (!/^\+[1-9]\d{7,14}$/.test(e164)) throw new Error("Номер не соответствует международному формату.");
+    return e164;
   }
 
   async function initialize() {
     try {
-      const response = await originalFetch(API_ORIGIN + "/api/auth/config", { cache: "no-store" });
+      const response = await originalFetch(API_ORIGIN + "/api/auth/config", {
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok) throw new Error("Сервер авторизации временно недоступен (" + response.status + ").");
       const config = await response.json();
-      if (!response.ok || !config.configured) {
-        throw new Error("Авторизация ещё не настроена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render.");
+      if (!config.configured || !config.supabaseUrl || !config.supabaseAnonKey) {
+        throw new Error("Авторизация ещё не подключена на сервере. Добавьте настройки Supabase в Render.");
       }
-      if (!window.supabase || !window.supabase.createClient) {
-        throw new Error("Не загрузился модуль авторизации. Обновите страницу.");
+      if (!window.supabase || typeof window.supabase.createClient !== "function") {
+        throw new Error("Не загрузился модуль входа. Обновите страницу или проверьте соединение.");
       }
+
       client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          flowType: "pkce"
+        }
       });
 
       if (window.smartAIAuth && typeof window.smartAIAuth.onAuthDeepLink === "function") {
@@ -98,11 +200,9 @@
       const result = await client.auth.getSession();
       if (result.error) throw result.error;
       updateSession(result.data.session);
-      if (!result.data.session) say("Выберите почту или телефон, чтобы получить одноразовый код.");
+      if (!result.data.session) say("Выберите способ входа и получите одноразовый код.");
     } catch (error) {
       say(error.message || "Не удалось подключить авторизацию.", true);
-      sendButton.disabled = true;
-      googleButton.disabled = true;
     }
   }
 
@@ -112,53 +212,90 @@
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!client) return;
-    const value = identity.value.trim();
-    if (!value) return say("Укажите почту или номер телефона.", true);
+    if (!client) {
+      say("Сервис входа пока не настроен. Администратору нужно подключить Supabase в Render.", true);
+      return;
+    }
     sendButton.disabled = true;
-    say("Отправляем код…");
+    const originalText = codeSent ? "Отправить код повторно" : "Получить код";
+    sendButton.textContent = "Отправляем…";
+    say("Отправляем код подтверждения…");
     try {
-      const result = method === "email"
-        ? await client.auth.signInWithOtp({ email: value, options: { shouldCreateUser: true } })
-        : await client.auth.signInWithOtp({ phone: value, options: { shouldCreateUser: true } });
+      let result;
+      if (method === "email") {
+        const email = emailInput.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error("Введите корректный адрес электронной почты.");
+        result = await client.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: true, emailRedirectTo: API_ORIGIN + "/" }
+        });
+      } else {
+        const phone = await getPhoneNumber();
+        result = await client.auth.signInWithOtp({
+          phone,
+          options: { shouldCreateUser: true }
+        });
+      }
       if (result.error) throw result.error;
       codeSent = true;
       codeStep.hidden = false;
-      sendButton.textContent = "Отправить код повторно";
-      say(method === "email" ? "Код отправлен на почту." : "SMS с кодом отправлено.");
+      say(method === "email" ? "Код отправлен на " + emailInput.value.trim() + "." : "SMS отправлено на " + phoneWidget.getNumber() + ".");
       otp.focus();
+      startResendCooldown(30);
     } catch (error) {
-      say(error.message || "Не удалось отправить код.", true);
-    } finally {
+      say(error.message || "Не удалось отправить код. Попробуйте ещё раз.", true);
       sendButton.disabled = false;
+      sendButton.textContent = originalText;
     }
   });
 
-  verifyButton.addEventListener("click", async () => {
+  async function verifyCode() {
     if (!client || !codeSent) return;
-    const token = otp.value.trim();
-    if (!/^[0-9]{4,8}$/.test(token)) return say("Введите код из 4–8 цифр.", true);
+    const token = otp.value.replace(/\s/g, "");
+    if (!/^\d{4,8}$/.test(token)) {
+      say("Введите код из письма или SMS (4–8 цифр).", true);
+      otp.focus();
+      return;
+    }
     verifyButton.disabled = true;
+    verifyButton.textContent = "Проверяем…";
     say("Проверяем код…");
     try {
       const payload = method === "email"
-        ? { email: identity.value.trim(), token, type: "email" }
-        : { phone: identity.value.trim(), token, type: "sms" };
+        ? { email: emailInput.value.trim().toLowerCase(), token, type: "email" }
+        : { phone: phoneWidget.getNumber(), token, type: "sms" };
       const result = await client.auth.verifyOtp(payload);
       if (result.error) throw result.error;
+      if (!result.data.session) throw new Error("Код принят, но сессия не создана. Попробуйте войти ещё раз.");
       updateSession(result.data.session);
-      say("Вход выполнен.");
+      codeSent = false;
+      clearResendTimer();
+      codeStep.hidden = true;
+      say("Вы успешно вошли в Vortex.");
     } catch (error) {
       say(error.message || "Код неверный или срок его действия истёк.", true);
     } finally {
       verifyButton.disabled = false;
+      verifyButton.textContent = "Подтвердить и войти";
+    }
+  }
+
+  verifyButton.addEventListener("click", verifyCode);
+  otp.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      verifyCode();
     }
   });
 
   googleButton.addEventListener("click", async () => {
-    if (!client) return;
+    if (!client) {
+      say("Вход через Google пока не настроен. Администратору нужно включить Google OAuth в Supabase.", true);
+      return;
+    }
     googleButton.disabled = true;
-    say("Переходим к Google…");
+    googleButton.textContent = "Открываем Google…";
+    say("Подключаем безопасный вход через Google…");
     try {
       const desktop = Boolean(window.smartAIAuth);
       const result = await client.auth.signInWithOAuth({
@@ -169,18 +306,36 @@
         }
       });
       if (result.error) throw result.error;
-      if (desktop && result.data && result.data.url) {
+      if (desktop) {
+        if (!result.data || !result.data.url) throw new Error("Google не вернул ссылку входа.");
         const opened = await window.smartAIAuth.openAuthUrl(result.data.url);
         if (!opened || !opened.ok) throw new Error(opened && opened.message || "Не удалось открыть окно Google.");
+      } else if (result.data && result.data.url) {
+        window.location.assign(result.data.url);
+      } else {
+        throw new Error("Не удалось получить ссылку Google.");
       }
     } catch (error) {
       say(error.message || "Не удалось начать вход через Google.", true);
       googleButton.disabled = false;
+      googleButton.textContent = "Продолжить с Google";
     }
   });
 
   accountButton.addEventListener("click", async () => {
-    if (client) await client.auth.signOut();
+    if (!client) return;
+    accountButton.disabled = true;
+    try {
+      const result = await client.auth.signOut();
+      if (result.error) throw result.error;
+      updateSession(null);
+      setMethod("email");
+      say("Вы вышли из аккаунта.");
+    } catch (error) {
+      say(error.message || "Не удалось выйти из аккаунта.", true);
+    } finally {
+      accountButton.disabled = false;
+    }
   });
 
   setMethod("email");
