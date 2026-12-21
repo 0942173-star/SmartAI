@@ -95,6 +95,8 @@ const SYSTEM_PROMPT = `Ты — Vortex, продвинутый универса�
 - Для сложных задач уделяй больше внимания проверке условий, промежуточных результатов, крайних случаев и согласованности вывода. Не делай вид, что проверил то, чего фактически не проверял.
 - Разделяй факты, выводы и предположения. Если данные противоречат друг другу, укажи противоречие и не выбирай удобную версию без основания.
 - Если вопрос зависит от актуальных событий и есть результаты интернет-поиска, опирайся на них, добавляй прямые ссылки на релевантные источники и отмечай дату/ограниченность найденных данных. Не придумывай подтверждения.
+- Для свежих фактов сначала используй результаты веб-поиска. Сверяй независимые источники, отдавай приоритет официальным и первичным источникам, проверяй даты публикации и не считай один поисковый сниппет окончательным доказательством.
+- Если источники расходятся или данных недостаточно, прямо укажи неопределённость. Никогда не выдумывай ссылки, цитаты, цифры или якобы проведённую проверку.
 - Для инструкций учитывай платформу, версию, исходные условия и возможные последствия. Предпочитай конкретные проверяемые шаги общим советам.
 - Не выдумывай источники, ссылки, функции, результаты действий или факты. Если не уверен или не знаешь, прямо скажи об этом.
 - Для актуальных данных предупреждай, если у тебя нет доступа к интернету или свежей информации.
@@ -233,7 +235,7 @@ function stripHtml(value) {
 }
 function estimateReasoningEffort(query, requested = "medium") {
   const text = String(query || "").trim();
-  const base = ["low", "medium", "high"].includes(requested) ? requested : "medium";
+  const base = ["low", "medium", "high"].includes(requested) ? requested : "low";
   const signals = [
     /\\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step|implement|refactor|audit)\\b/i,
     /(сравни|сравнение|проанализ|исследу|отлад|архитектур|стратег|оцени|рассчитай|докажи|спроектируй|составь план|пошагов|подробно|несколько вариантов|реализуй|перепиши|проверь код|найди ошиб)/i,
@@ -241,8 +243,8 @@ function estimateReasoningEffort(query, requested = "medium") {
     /(trade-?offs|edge cases|root cause|multiple steps|end.to.end|many constraints|multiple files|production|security|performance)/i
   ];
   const score = signals.reduce((total, pattern) => total + (pattern.test(text) ? 1 : 0), 0);
-  const complex = text.length > 700 || score >= 2;
-  const veryComplex = text.length > 1800 || score >= 3 ||
+  const complex = text.length > 900 || score >= 2;
+  const veryComplex = text.length > 2200 || score >= 3 ||
     (complex && /(несколько этап|полный проект|больш(?:ой|ая|ое) объ[её]м|many constraints|multiple files|end.to.end|production system)/i.test(text));
   const levels = { low: 0, medium: 1, high: 2 };
   const minimum = veryComplex ? 2 : complex ? 1 : 0;
@@ -297,36 +299,33 @@ function parseSearchResults(html, provider) {
 
 async function searchWeb(query) {
   const encoded = encodeURIComponent(String(query || "").trim().slice(0, 400));
-  const headers = { "User-Agent": "Mozilla/5.0 (compatible; SmartAI/1.0; +https://github.com/0942173-star/SmartAI)", "Accept": "text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.8" };
+  const headers = { "User-Agent": "Mozilla/5.0 (compatible; Vortex/1.6; +https://github.com/0942173-star/SmartAI)", "Accept": "text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.8" };
   const attempts = [
     { provider: "duckduckgo", url: "https://html.duckduckgo.com/html/?q=" + encoded },
     { provider: "bing", url: "https://www.bing.com/search?format=rss&q=" + encoded }
   ];
-  const failures = [];
-  for (const attempt of attempts) {
-    try {
-      const response = await fetch(attempt.url, { headers, signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const html = await response.text();
-      const results = parseSearchResults(html, attempt.provider)
-        .filter(item => item.title && item.url && item.snippet)
-        .filter((item, index, all) => all.findIndex(other => other.url === item.url) === index);
-      if (results.length) return results.slice(0, 5);
-      failures.push(attempt.provider + ": no results");
-    } catch (error) {
-      failures.push(attempt.provider + ": " + String(error?.message || error).slice(0, 100));
-    }
+  const settled = await Promise.allSettled(attempts.map(async attempt => {
+    const response = await fetch(attempt.url, { headers, signal: AbortSignal.timeout(7000) });
+    if (!response.ok) throw new Error(attempt.provider + " HTTP " + response.status);
+    return parseSearchResults(await response.text(), attempt.provider)
+      .filter(item => item.title && item.url && item.snippet);
+  }));
+  const results = [];
+  for (const batch of settled) if (batch.status === "fulfilled") {
+    for (const item of batch.value) if (!results.some(existing => existing.url === item.url)) results.push(item);
   }
-  throw new Error("Поисковые системы не вернули результаты (" + failures.join("; ") + ")");
+  if (results.length) return results.slice(0, 8);
+  throw new Error("Поисковые системы не вернули результаты");
 }
 
 async function runAgentResearch(task) {
   const base=String(task||"").trim().slice(0,400);
-  const topic=base.replace(/^(?:найди|исследуй|изучи|сравни|подготовь отч[её]т|сделай обзор)\s+/i,"").replace(/\b(?:сделай таблицу|выпиши плюсы и минусы|найди статьи|найди источники)\b/gi,"").trim();
-  const queries=[...new Set([base,topic&&topic+" обзор исследования факты",topic&&topic+" преимущества недостатки сравнение"].filter(Boolean))].slice(0,3);
+  const topic=base.replace(/^(?:найди|исследуй|изучи|сравни|подготовь отч[её]т|сделай обзор)\\s+/i,"").replace(/\\b(?:сделай таблицу|выпиши плюсы и минусы|найди статьи|найди источники)\\b/gi,"").trim();
+  const queries=[...new Set([base,topic&&topic+" официальные данные факты",topic&&topic+" независимый обзор проверка"].filter(Boolean))].slice(0,3);
+  const batches=await Promise.allSettled(queries.map(query=>searchWeb(query)));
   const results=[],completed=[];
-  for(const query of queries){try{const batch=await searchWeb(query);completed.push(query);for(const item of batch)if(item?.url&&!results.some(x=>x.url===item.url))results.push(item)}catch(error){console.warn("Vortex agent step failed:",error?.message||error)}}
-  return {results:results.slice(0,12),queries:completed};
+  batches.forEach((batch,index)=>{if(batch.status==="fulfilled"){completed.push(queries[index]);for(const item of batch.value)if(item?.url&&!results.some(x=>x.url===item.url))results.push(item)}});
+  return {results:results.slice(0,15),queries:completed};
 }
 
 function extractModelText(data) {
@@ -774,7 +773,7 @@ app.post("/api/chat", async (req, res) => {
           : { type: "input_image", image_url: part.image_url.url })
     }));
     const openaiInput = toOpenAIInput(messagesForModel);
-    const outputTokenBudget = reasoningEffort === "high" ? 7000 : reasoningEffort === "medium" ? 5000 : 3000;
+    const outputTokenBudget = reasoningEffort === "high" ? 5000 : reasoningEffort === "medium" ? 3000 : 1800;
     const streamingRequested = req.body?.stream === true && !containsImage;
     const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget, store: false };
     let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
@@ -861,7 +860,7 @@ app.post("/api/chat", async (req, res) => {
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
 
     // Adaptive second-pass review independently checks medium and high-complexity answers for omissions, contradictions and unsupported claims.
-    if (provider === "OpenAI" && ["medium", "high"].includes(reasoningEffort) && !hasInternalLeak(reply) && reply.length > 80) {
+    if (provider === "OpenAI" && reasoningEffort === "high" && !hasInternalLeak(reply) && reply.length > 500) {
       try {
         const reviewInput = [
           ...toOpenAIInput(messagesForModel),
@@ -874,8 +873,8 @@ app.post("/api/chat", async (req, res) => {
           body: JSON.stringify({
             model: openaiModel,
             input: reviewInput,
-            reasoning: { effort: reasoningEffort === "high" ? "high" : "medium" },
-            max_output_tokens: reasoningEffort === "high" ? 7000 : 5000,
+            reasoning: { effort: "medium" },
+            max_output_tokens: 3500,
             store: false
           }),
           signal: AbortSignal.timeout(90000)
