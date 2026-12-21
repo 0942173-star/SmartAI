@@ -114,6 +114,20 @@ for (const [label, marker] of downloadPageChecks) {
   if (!downloadPage.includes(marker)) fail("Missing download page feature: " + label);
 }
 
+const imageGenerationChecks = [
+  ["FLUX 3.1 quality image model", server.includes("black-forest-labs/flux-3.1-image")],
+  ["FLUX 3.1 quality mode and resolution", server.includes('mode: "quality"') && server.includes("resolution")],
+  ["reference image editing endpoint", server.includes("referenceImage") && server.includes("premiumInput.images = [referenceImage]")],
+  ["image aspect ratio validation", server.includes("allowedRatios")],
+  ["image quality selector", html.includes('id="imageResolution"') && html.includes('value="4k"')],
+  ["image aspect selector", html.includes('id="imageAspect"') && html.includes('value="9:16"')],
+  ["reference image passed from UI", html.includes("generateImage(v,selectedImage)")],
+  ["reference photo is preserved when premium model unavailable", server.includes("Фото не было проигнорировано")]
+];
+for (const [label, ok] of imageGenerationChecks) {
+  if (!ok) fail("Missing image generation feature: " + label);
+}
+
 const clientQualityChecks = [
   ["manual summarize command", "/summarize"],
   ["streaming enabled in chat client", "stream:true"],
