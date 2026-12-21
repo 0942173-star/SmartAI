@@ -662,6 +662,28 @@ app.post("/api/extract-document",async(req,res)=>{
  }catch(error){console.error("PDF extraction failed:",error?.message||error);res.status(422).json({error:"Не удалось извлечь текст из PDF."})}
 });
 
+function hasLifetimePremiumLicense(token) {
+  const secret = cleanEnv(process.env.VORTEX_PREMIUM_LIFETIME_CODE);
+  if (!secret || typeof token !== "string" || !token) return false;
+  const expected = crypto.createHmac("sha256", secret).update("vortex-premium-lifetime-v1").digest();
+  let supplied;
+  try { supplied = Buffer.from(token, "hex"); } catch { return false; }
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+}
+
+app.post("/api/redeem-promo", (req, res) => {
+  const configuredCode = cleanEnv(process.env.VORTEX_PREMIUM_LIFETIME_CODE).toUpperCase();
+  const submittedCode = typeof req.body?.code === "string" ? req.body.code.trim().toUpperCase() : "";
+  if (!configuredCode) return res.status(503).json({ error: "Активация промокодов ещё не настроена на сервере." });
+  const expectedHash = crypto.createHash("sha256").update(configuredCode).digest();
+  const submittedHash = crypto.createHash("sha256").update(submittedCode).digest();
+  if (!submittedCode || !crypto.timingSafeEqual(expectedHash, submittedHash)) {
+    return res.status(400).json({ error: "Промокод неверный или больше не действует." });
+  }
+  const license = crypto.createHmac("sha256", configuredCode).update("vortex-premium-lifetime-v1").digest("hex");
+  return res.json({ ok: true, tier: "premium", license, message: "Пожизненный Premium активирован на этом устройстве." });
+});
+
 app.post("/api/chat", async (req, res) => {
   try {
     const raw = Array.isArray(req.body?.messages) ? req.body.messages : null;
@@ -706,8 +728,10 @@ app.post("/api/chat", async (req, res) => {
     const userSettings = req.body?.settings && typeof req.body.settings === "object" ? req.body.settings : {};
     // Tier selection is currently a user-facing mode only. Without verified accounts/payments,
     // it must not be treated as proof that a customer has paid for a subscription.
-    const subscriptionTier = ["vip", "plus", "premium"].includes(userSettings.subscriptionTier)
+    const requestedTier = ["vip", "plus", "premium"].includes(userSettings.subscriptionTier)
       ? userSettings.subscriptionTier : "vip";
+    const subscriptionTier = requestedTier === "premium" && hasLifetimePremiumLicense(userSettings.premiumLicense)
+      ? "premium" : requestedTier === "premium" ? "vip" : requestedTier;
     const tierProfile = {
       vip: { effort: "medium", outputTokens: 5000, instruction: "РЕЖИМ VIP: тщательно понимай запрос, проверяй ключевые факты и давай законченный ответ без лишней воды." },
       plus: { effort: "high", outputTokens: 7000, instruction: "РЕЖИМ PLUS: глубже анализируй сложные задачи, сравнивай подходы, проверяй логику, код и вычисления перед ответом." },
