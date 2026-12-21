@@ -704,6 +704,15 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const userSettings = req.body?.settings && typeof req.body.settings === "object" ? req.body.settings : {};
+    // Tier selection is currently a user-facing mode only. Without verified accounts/payments,
+    // it must not be treated as proof that a customer has paid for a subscription.
+    const subscriptionTier = ["vip", "plus", "premium"].includes(userSettings.subscriptionTier)
+      ? userSettings.subscriptionTier : "vip";
+    const tierProfile = {
+      vip: { effort: "medium", outputTokens: 5000, instruction: "РЕЖИМ VIP: тщательно понимай запрос, проверяй ключевые факты и давай законченный ответ без лишней воды." },
+      plus: { effort: "high", outputTokens: 7000, instruction: "РЕЖИМ PLUS: глубже анализируй сложные задачи, сравнивай подходы, проверяй логику, код и вычисления перед ответом." },
+      premium: { effort: "high", outputTokens: 9000, instruction: "РЕЖИМ PREMIUM: используй максимально доступную глубину анализа; перед ответом проведи дополнительную внутреннюю проверку полноты, противоречий, расчётов и слабых мест решения. Не показывай скрытые рассуждения — сообщай вывод и проверяемое обоснование." }
+    }[subscriptionTier];
     const styleInstruction = userSettings.replyStyle === "short"
       ? " Отвечай максимально кратко, без лишних пояснений."
       : userSettings.replyStyle === "detailed"
@@ -735,11 +744,10 @@ app.post("/api/chat", async (req, res) => {
     const imageAnalysisInstruction = containsImage
       ? "\n\nАНАЛИЗ ФОТОГРАФИЙ И РЕШЕНИЕ ЗАДАЧ\n- Внимательно изучи прикреплённое изображение: распознай текст, числа, формулы, схемы, таблицы и подписи.\n- Если на фото учебная задача или пример, реши именно его, а не просто описывай картинку. Сначала кратко запиши распознанное условие, затем покажи необходимые шаги и дай чёткий ответ.\n- Проверяй вычисления, знаки, единицы измерения и соответствие ответа условию. Для математики и физики показывай формулы и подстановку значений.\n- Если на фото несколько заданий, пронумеруй решения и разбери все видимые задания, если пользователь не указал конкретный номер.\n- Не выдумывай нечитаемые символы или данные. Если часть снимка размыта, обрезана или закрыта, точно укажи, что не удалось прочитать.\n- Учитывай, что фотография может быть сделана под углом или при плохом освещении; по возможности восстанови смысл по видимым данным, но отмечай сомнительные места."
       : "";
-    const effectiveSystemPrompt = SYSTEM_PROMPT + styleInstruction + languageInstruction + memoryInstruction + summaryInstruction + agentInstruction + codingInstruction + personalityInstruction + knowledgeInstruction + feedbackInstruction + imageAnalysisInstruction;
+    const effectiveSystemPrompt = SYSTEM_PROMPT + "\\n\\n" + tierProfile.instruction + styleInstruction + languageInstruction + memoryInstruction + summaryInstruction + agentInstruction + codingInstruction + personalityInstruction + knowledgeInstruction + feedbackInstruction + imageAnalysisInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
-    const requestedEffort = ["low", "medium", "high"].includes(userSettings.reasoningEffort)
-      ? userSettings.reasoningEffort : "medium";
+    const requestedEffort = tierProfile.effort;
     const reasoningEffort = estimateReasoningEffort(lastText || "", requestedEffort);
     let searchResults = [];
     let searchNotice = "";
@@ -782,7 +790,8 @@ app.post("/api/chat", async (req, res) => {
     }
 
     // Prefer OpenAI Responses API; keep Cloudflare as a fallback provider.
-    const openaiModel = cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra";
+    const tierModelEnv = "OPENAI_MODEL_" + subscriptionTier.toUpperCase();
+    const openaiModel = cleanEnv(process.env[tierModelEnv]) || cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra";
     const toOpenAIInput = (items) => items.map((message) => ({
       role: message.role,
       content: typeof message.content === "string"
@@ -792,7 +801,7 @@ app.post("/api/chat", async (req, res) => {
           : { type: "input_image", image_url: part.image_url.url })
     }));
     const openaiInput = toOpenAIInput(messagesForModel);
-    const outputTokenBudget = reasoningEffort === "high" ? 5000 : reasoningEffort === "medium" ? 3000 : 1800;
+    const outputTokenBudget = tierProfile.outputTokens;
     const streamingRequested = req.body?.stream === true && !containsImage;
     const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget, store: false };
     let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
