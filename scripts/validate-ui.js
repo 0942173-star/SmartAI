@@ -24,21 +24,8 @@ for (let i = 0; i < scriptBlocks.length; i++) {
   }
 }
 
-const authClient = fs.readFileSync(path.join(root, "app/src/main/assets/auth.js"), "utf8");
-try { new Function(authClient); } catch (error) { fail("Authentication client has a syntax error: " + error.message); }
-const requiredAuthElements = ["authGate", "authStatus", "authForm", "authEmail", "authPhone", "authOtp", "authSendCode", "authVerifyCode", "authGoogle", "accountButton"];
-const missingAuthElements = requiredAuthElements.filter(id => !html.includes('id="' + id + '"'));
-if (missingAuthElements.length) fail("Authentication UI elements missing: " + missingAuthElements.join(", "));
-if (!html.includes('src="/auth.js"') || !html.includes('src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"')) fail("Authentication client libraries are not loaded.");
-for (const [label, marker] of [
-  ["email one-time password flow", "signInWithOtp"],
-  ["phone SMS one-time password flow", 'type: "sms"'],
-  ["Google OAuth flow", 'provider: "google"'],
-  ["verified session persistence", "persistSession: true"],
-  ["session token forwarding", 'headers.set("Authorization"'],
-  ["logout action", "client.auth.signOut"]
-]) if (!authClient.includes(marker)) fail("Missing authentication feature: " + label);
-if (!server.includes('app.get("/api/auth/config"') || !server.includes("createRemoteJWKSet") || !server.includes("jwtVerify") || !server.includes('app.use("/api", async')) fail("Server-side Supabase session verification is missing.");
+if (html.includes('id="authGate"') || html.includes('id="accountButton"') || html.includes('src="/auth.js"')) fail("Registration and login UI must remain disabled.");
+if (server.includes("createRemoteJWKSet") || server.includes("jwtVerify") || server.includes('app.use("/api", async')) fail("API must not require Supabase authentication.");
 
 const markupEnd = html.indexOf("<script");
 const markup = markupEnd >= 0 ? html.slice(0, markupEnd) : html;
