@@ -713,8 +713,10 @@ if(updater){
    const result=await updater.check();
    if(result&&result.release)showReleaseInfo(result.release);
    if(!result||!result.ok){statusEl.textContent='Ошибка проверки: '+(result&&result.message||'Нет ответа от службы обновлений');return}
-   if(result.available&&result.downloaded){statusEl.textContent='Обновление '+result.version+' уже скачано. Перезапусти Vortex, когда будет удобно.';installBtn.style.display='block'}
-   else if(result.available&&result.downloading){statusEl.textContent='Найдено обновление '+result.version+'. Оно скачивается в фоне — можно продолжать работу.';downloadBtn.style.display='none'}
+   if(result.building){statusEl.textContent=result.message||'GitHub Actions ещё собирает обновление.';return}
+   if(result.updated){statusEl.textContent='Vortex успешно обновлён до версии '+result.version+' и перезапущен.'}
+   else if(result.available&&result.downloaded){statusEl.textContent='Обновление '+result.version+' уже скачано. Нажми «Перезапустить и установить».';installBtn.style.display='block'}
+   else if(result.available&&result.downloading){statusEl.textContent='Найдено обновление '+result.version+'. Оно скачивается из сборки GitHub Actions — можно продолжать работу.';downloadBtn.style.display='none'}
    else if(result.available){statusEl.textContent='Доступна версия '+result.version+'.';downloadBtn.style.display='block'}
    else{statusEl.textContent='Установлена последняя версия Vortex ('+(result.version||'неизвестно')+').'}
   }catch(error){statusEl.textContent='Ошибка проверки: '+(error&&error.message||String(error))}
