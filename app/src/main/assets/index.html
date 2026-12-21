@@ -977,8 +977,31 @@ body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .
 
 /* Promo code redemption */
 .promoRedeem{margin-top:16px;padding:14px;border:1px solid #514565;border-radius:12px;background:#211d29}.promoRedeem label{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.promoRedeem label strong{font-size:13px}.promoRedeem label small,.promoStatus{font-size:11px;color:#aaa}.promoInputRow{display:flex;gap:8px}.promoInputRow input{flex:1;min-width:0;padding:10px 12px;border:1px solid #514b5e;border-radius:8px;background:#17151d;color:#fff;font:inherit;text-transform:uppercase}.promoInputRow button{padding:10px 14px;border:0;border-radius:8px;background:#8b63c7;color:white;font-weight:700;cursor:pointer}.promoInputRow button:disabled{opacity:.55;cursor:wait}.promoStatus{min-height:15px;margin:8px 0 0}.promoStatus.success{color:#7bd69a}.promoStatus.error{color:#ff9292}body.light .promoRedeem{background:#f6f2fc;border-color:#ded2ef}body.light .promoInputRow input{background:#fff;color:#222;border-color:#ddd}
-</style></head><body class="authenticated"><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.7.2</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
+</style></head><body><div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+ <div class="authCard">
+  <div class="authBrand"><img src="/smartai-icon.svg" alt="Vortex"><strong>Vortex</strong></div>
+  <h1 id="authTitle">Вход и регистрация</h1>
+  <p class="authLead">Войдите или создайте аккаунт, чтобы пользоваться Vortex на всех своих устройствах.</p>
+  <div class="authMethods" role="group" aria-label="Способ входа">
+   <button type="button" data-auth-method="email" class="active" aria-pressed="true">Электронная почта</button>
+   <button type="button" data-auth-method="phone" aria-pressed="false">Телефон</button>
+  </div>
+  <form id="authForm">
+   <label class="authField" id="authEmailField"><span>Электронная почта</span><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="254"></label>
+   <label class="authField" id="authPhoneField" hidden><span>Номер телефона</span><input id="authPhone" type="tel" autocomplete="tel" placeholder="Номер телефона" inputmode="tel"></label>
+   <button id="authSendCode" class="authPrimary" type="submit">Получить код</button>
+  </form>
+  <div id="authCodeStep" hidden>
+   <label class="authField"><span>Код подтверждения</span><input id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Введите код"></label>
+   <button id="authVerifyCode" class="authPrimary" type="button">Подтвердить и войти</button>
+  </div>
+  <button id="authGoogle" class="authGoogle" type="button">Продолжить с Google</button>
+  <p id="authStatus" class="authStatus" role="status" aria-live="polite">Подключаем безопасную авторизацию…</p>
+  <small id="authFine" class="authFine">На почту или телефон придёт одноразовый код подтверждения.</small>
+ </div>
+</div>
+<div class="spaceWallpaper" aria-hidden="true"></div>
+<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.7.2</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button><button type="button" id="accountButton" aria-label="Выйти из аккаунта">Выйти</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings" aria-label="Закрыть настройки" title="Вернуться в чат">←</button><div><h2>Настройки</h2><p>Управляйте внешним видом, поведением ИИ и данными приложения.</p></div></div>
  <nav class="settingsNav" aria-label="Разделы настроек">
@@ -1536,6 +1559,9 @@ sendButton.addEventListener('click',send);input.addEventListener('keydown',e=>{i
  window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("/service-worker.js",{updateViaCache:"none"});watch(reg);await reg.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&registration)registration.update().catch(()=>{});});window.setInterval(()=>{if(registration)registration.update().catch(()=>{});},60*60*1000);}catch(error){console.warn("Vortex PWA update check failed:",error);}});
 })();
 </script><!-- Vortex 1.7.2 public mode -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+<script src="/auth.js"></script>
 </body></html>
 
 <!-- Vortex 1.7.2 public mode -->
