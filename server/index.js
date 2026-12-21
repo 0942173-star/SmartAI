@@ -1,5 +1,6 @@
 const express = require("express");
 const path = require("path");
+const { createRemoteJWKSet, jwtVerify } = require("jose");
 
 const app = express();
 app.disable("x-powered-by");
@@ -8,7 +9,7 @@ app.set("trust proxy", 1);
 // Baseline browser security headers. CSP is deferred because the client uses inline scripts/styles.
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), geolocation=(), payment=(), usb=()");
@@ -370,6 +371,31 @@ function cleanModelReply(value) {
     .trim();
 }
 
+// Supabase Auth: Google OAuth, email OTP and SMS OTP. The API accepts only verified user sessions.
+const supabaseUrl = cleanEnv(process.env.SUPABASE_URL).replace(/\/$/, "");
+const supabaseAnonKey = cleanEnv(process.env.SUPABASE_ANON_KEY);
+let supabaseJwks = null;
+if (supabaseUrl) {
+  try { supabaseJwks = createRemoteJWKSet(new URL(supabaseUrl + "/auth/v1/.well-known/jwks.json")); }
+  catch (error) { console.error("Invalid SUPABASE_URL:", error.message); }
+}
+app.get("/api/auth/config", (_req, res) => {
+  const configured = Boolean(supabaseUrl && supabaseAnonKey && supabaseJwks);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ configured, supabaseUrl: configured ? supabaseUrl : "", supabaseAnonKey: configured ? supabaseAnonKey : "" });
+});
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/auth/config") return next();
+  if (!supabaseUrl || !supabaseAnonKey || !supabaseJwks) return res.status(503).json({ error: "Авторизация Vortex ещё не настроена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render." });
+  const match = (req.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: "Войдите в аккаунт Vortex, чтобы продолжить." });
+  try {
+    const verified = await jwtVerify(match[1], supabaseJwks, { issuer: supabaseUrl + "/auth/v1", audience: "authenticated" });
+    req.vortexUser = { id: verified.payload.sub, email: verified.payload.email || null, phone: verified.payload.phone || null };
+    if (!req.vortexUser.id) throw new Error("Missing user id");
+    next();
+  } catch (error) { return res.status(401).json({ error: "Сессия недействительна или истекла. Войдите снова." }); }
+});
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
