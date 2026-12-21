@@ -43,7 +43,7 @@ if (missingTargets.length) fail("Settings navigation targets missing sections: "
 
 const requiredControls = [
   "theme", "fontSize", "chatWidth", "compactMode", "animations",
-  "replyStyle", "personality", "reasoningEffort", "webSearch", "allowSwears", "agentMode",
+  "aiProvider", "swillMode", "replyStyle", "personality", "reasoningEffort", "webSearch", "allowSwears", "agentMode",
   "enterToSend", "speakReplies", "voiceLanguage", "speechRate",
   "memoryEnabled", "memoryNotes", "clearMemory", "exportAllChats",
   "clearAllHistory", "testConnection", "resetSettings", "resetAppearance"
@@ -58,12 +58,17 @@ const requiredActions = [
 const missingActions = requiredActions.filter(id => !html.includes("getElementById('" + id + "').addEventListener"));
 if (missingActions.length) fail("Settings actions without click handlers: " + missingActions.join(", "));
 
-for (const setting of ["replyStyle", "personality", "reasoningEffort", "webSearch", "agentMode", "memoryContext", "knowledgeContext", "feedbackContext"]) {
+for (const setting of ["aiProvider", "swillMode", "replyStyle", "personality", "reasoningEffort", "webSearch", "agentMode", "memoryContext", "knowledgeContext", "feedbackContext"]) {
   if (!server.includes("userSettings." + setting)) fail("Server does not process setting: " + setting);
 }
 
 const serverQualityChecks = [
   ["OpenAI Responses API primary provider", "api.openai.com/v1/responses"],
+  ["DeepSeek Chat Completions provider", "api.deepseek.com/chat/completions"],
+  ["DeepSeek server-side API key", "DEEPSEEK_API_KEY"],
+  ["DeepSeek streaming event framing", 'res.write("event: " + event + "\\ndata: "'],
+  ["DeepSeek streaming line parser", "buffer.split(/\\r?\\n/)"],
+  ["SWILL response style setting", "СТИЛЬ SWILL"],
   ["OpenAI API key configuration", "OPENAI_API_KEY"],
   ["OpenAI image input conversion", "input_image"],
   ["Cloudflare fallback provider", "falling back to Cloudflare"],
@@ -154,12 +159,14 @@ for (const [label, marker] of clientQualityChecks) {
 if (!pkg.build || !pkg.build.win || !pkg.build.win.target) fail("Windows build target is missing.");
 if (pkg.build && pkg.build.android) fail("Android APK build configuration must not be added; Android uses the installable PWA.");
 if (!server.includes("X-Content-Type-Options") || !server.includes("Strict-Transport-Security") || !server.includes("Content-Security-Policy") || !server.includes("frame-ancestors 'none'")) fail("Security response headers are missing.");
-if (!server.includes("Origin is not allowed.") || !server.includes("apiRateBuckets.keys().next().value")) fail("API origin enforcement or bounded rate-limit storage is missing.");
-if (!server.includes("Per-IP API throttling")) fail("API rate limiting is missing.");
+if (!server.includes("Origin is not allowed.") || !server.includes('const allowedOrigins = new Set')) fail("API origin enforcement is missing.");
+if (!server.includes("No application-level question quota.")) fail("Cloud API request policy marker is missing.");
 if (!html.includes("<title>Vortex") || html.includes("SMART AI · DESKTOP")) fail("Web app title or visible brand is not fully rebranded to Vortex.");
 
+if (!fs.existsSync(path.join(root, "docs/deepseek/README-original.md")) || !fs.existsSync(path.join(root, "docs/deepseek/swill-original-prompt.txt")) || !fs.existsSync(path.join(root, "docs/deepseek/INTEGRATION.md"))) fail("DeepSeek and SWILL source documentation is incomplete.");
+
 if (!process.exitCode) {
-  console.log("Vortex UI validation passed: scripts, element ids, settings navigation, settings actions, server settings, and Windows build configuration.");
+  console.log("Vortex UI validation passed: scripts, element ids, settings navigation, settings actions, DeepSeek/SWILL integration, server settings, and Windows build configuration.");
 }
 
 const mobileUpdateChecks = [
