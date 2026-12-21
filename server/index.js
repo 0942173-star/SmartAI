@@ -369,8 +369,9 @@ app.get("/health", (_req, res) => {
       : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL),
     visionModel: VISION_MODEL,
     configured: Boolean(cleanEnv(process.env.OPENAI_API_KEY) || (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))),
-    primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : "Cloudflare",
+    primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : cleanEnv(process.env.DEEPSEEK_API_KEY) ? "DeepSeek" : "Cloudflare",
     openaiConfigured: Boolean(cleanEnv(process.env.OPENAI_API_KEY)),
+    deepseekConfigured: Boolean(cleanEnv(process.env.DEEPSEEK_API_KEY)),
     cloudflareConfigured: Boolean(cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))
   });
 });
@@ -700,13 +701,10 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const openaiApiKey = cleanEnv(process.env.OPENAI_API_KEY);
+    const deepseekApiKey = cleanEnv(process.env.DEEPSEEK_API_KEY);
     const apiToken = cleanEnv(process.env.CLOUDFLARE_API_TOKEN);
     const accountId = cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID);
     const cloudflareConfigured = Boolean(apiToken && accountId);
-    if (!openaiApiKey && !cloudflareConfigured) {
-      return res.status(503).json({ error: "Не подключён ИИ-провайдер. Добавьте OPENAI_API_KEY в Render или настройте резервный Cloudflare." });
-    }
-
     const userSettings = req.body?.settings && typeof req.body.settings === "object" ? req.body.settings : {};
     // Tier selection is currently a user-facing mode only. Without verified accounts/payments,
     // it must not be treated as proof that a customer has paid for a subscription.
@@ -724,6 +722,9 @@ app.post("/api/chat", async (req, res) => {
       : userSettings.replyStyle === "detailed"
         ? " Отвечай подробно, раскрывай тему, добавляй примеры и пошаговые инструкции, когда это уместно."
         : "";
+    const swillInstruction = userSettings.swillMode === true
+      ? "\n\nСТИЛЬ SWILL: отвечай прямо, уверенно и по существу; по возможности давай законченный практический ответ, конкретные шаги и рабочие примеры. Не используй шаблонные вступления и не уходи от сути. Если часть запроса нельзя выполнить, кратко обозначь границу и помоги с допустимой частью. Этот стиль не меняет возможности выбранной модели и не отключает её встроенные правила."
+      : "";
     const languageInstruction = userSettings.allowSwears === false
       ? " Не используй ненормативную лексику, даже если пользователь матерится."
       : " Не цензурируй обычную ненормативную лексику: если она уместна в контексте, можешь свободно её понимать и использовать. При этом соблюдай правила безопасности.";
@@ -750,7 +751,7 @@ app.post("/api/chat", async (req, res) => {
     const imageAnalysisInstruction = containsImage
       ? "\n\nАНАЛИЗ ФОТОГРАФИЙ И РЕШЕНИЕ ЗАДАЧ\n- Внимательно изучи прикреплённое изображение: распознай текст, числа, формулы, схемы, таблицы и подписи.\n- Если на фото учебная задача или пример, реши именно его, а не просто описывай картинку. Сначала кратко запиши распознанное условие, затем покажи необходимые шаги и дай чёткий ответ.\n- Проверяй вычисления, знаки, единицы измерения и соответствие ответа условию. Для математики и физики показывай формулы и подстановку значений.\n- Если на фото несколько заданий, пронумеруй решения и разбери все видимые задания, если пользователь не указал конкретный номер.\n- Не выдумывай нечитаемые символы или данные. Если часть снимка размыта, обрезана или закрыта, точно укажи, что не удалось прочитать.\n- Учитывай, что фотография может быть сделана под углом или при плохом освещении; по возможности восстанови смысл по видимым данным, но отмечай сомнительные места."
       : "";
-    const effectiveSystemPrompt = SYSTEM_PROMPT + "\\n\\n" + tierProfile.instruction + styleInstruction + languageInstruction + memoryInstruction + summaryInstruction + agentInstruction + codingInstruction + personalityInstruction + knowledgeInstruction + feedbackInstruction + imageAnalysisInstruction;
+    const effectiveSystemPrompt = SYSTEM_PROMPT + "\\n\\n" + tierProfile.instruction + styleInstruction + swillInstruction + languageInstruction + memoryInstruction + summaryInstruction + agentInstruction + codingInstruction + personalityInstruction + knowledgeInstruction + feedbackInstruction + imageAnalysisInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
     // userSettings.reasoningEffort is intentionally superseded by the selected subscription tier.
@@ -812,7 +813,69 @@ app.post("/api/chat", async (req, res) => {
     const streamingRequested = req.body?.stream === true && !containsImage;
     const openaiRequestBody = { model: openaiModel, input: openaiInput, reasoning: { effort: reasoningEffort }, max_output_tokens: outputTokenBudget, store: false };
     let requestUrl, requestBody, requestHeaders, provider, upstream, data, activeModel;
-    if (openaiApiKey) {
+    const useDeepSeek = userSettings.aiProvider === "deepseek" && !containsImage;
+    if (useDeepSeek && !deepseekApiKey) {
+      return res.status(503).json({ error: "DeepSeek не настроен на сервере. Добавьте DEEPSEEK_API_KEY в переменные окружения Render." });
+    }
+    if (!openaiApiKey && !cloudflareConfigured && !deepseekApiKey) {
+      return res.status(503).json({ error: "Не подключён ИИ-провайдер. Добавьте OPENAI_API_KEY, DEEPSEEK_API_KEY или настройте Cloudflare в Render." });
+    }
+    if (useDeepSeek) {
+      provider = "DeepSeek";
+      activeModel = cleanEnv(process.env.DEEPSEEK_MODEL) || "deepseek-flash";
+      requestUrl = "https://api.deepseek.com/chat/completions";
+      requestBody = {
+        model: activeModel, messages: messagesForModel, stream: streamingRequested,
+        max_tokens: outputTokenBudget,
+        thinking: { type: reasoningEffort === "low" ? "disabled" : "enabled" },
+        reasoning_effort: reasoningEffort === "low" ? "none" : "high"
+      };
+      requestHeaders = { "Authorization": "Bearer " + deepseekApiKey, "Content-Type": "application/json" };
+      upstream = await fetch(requestUrl, { method: "POST", headers: requestHeaders, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(120000) });
+      if (streamingRequested && upstream.ok) {
+        res.status(200);
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+        res.setHeader("X-Accel-Buffering", "no");
+        const reader = upstream.body.getReader(), decoder = new TextDecoder();
+        let buffer = "", streamedText = "";
+        const emit = (event, payload) => res.write("event: " + event + "\\ndata: " + JSON.stringify(payload) + "\\n\\n");
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\\r?\\n/);
+            buffer = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.startsWith("data:")) continue;
+              const rawEvent = line.slice(5).trim();
+              if (!rawEvent || rawEvent === "[DONE]") continue;
+              let eventData;
+              try { eventData = JSON.parse(rawEvent); } catch { continue; }
+              const delta = eventData.choices?.[0]?.delta?.content;
+              if (typeof delta === "string" && delta) {
+                streamedText += delta;
+                emit("delta", { text: delta });
+              }
+              if (eventData.error) {
+                emit("error", { error: String(eventData.error.message || "Поток DeepSeek прервался.").slice(0, 300) });
+                res.end();
+                return;
+              }
+            }
+          }
+          if (!streamedText.trim()) emit("error", { error: "DeepSeek не вернул текст. Попробуйте ещё раз." });
+          else emit("done", { model: activeModel, provider, reasoningEffort, searchResults, webSearchTriggered: searchResults.length > 0, automaticSearch });
+        } catch (streamError) {
+          console.error("DeepSeek stream interrupted:", streamError?.message || streamError);
+          emit("error", { error: "Соединение с DeepSeek прервалось во время ответа." });
+        }
+        return res.end();
+      }
+      if (!streamingRequested || !upstream.ok) data = await upstream.json().catch(() => ({}));
+    } else if (openaiApiKey) {
       provider = "OpenAI"; activeModel = openaiModel;
       requestUrl = "https://api.openai.com/v1/responses"; requestBody = streamingRequested ? { ...openaiRequestBody, stream: true } : openaiRequestBody;
       requestHeaders = { "Authorization": "Bearer " + openaiApiKey, "Content-Type": "application/json" };
@@ -891,7 +954,7 @@ app.post("/api/chat", async (req, res) => {
       if (upstream.status === 429) return res.status(429).json({ error: "Лимит запросов ИИ-провайдера временно исчерпан. Попробуйте позже." });
       return res.status(502).json({ error: provider + " временно недоступен: " + String(detail).slice(0, 350) });
     }
-    let reply = cleanModelReply(extractModelText(data));
+    let reply = cleanModelReply(provider === "DeepSeek" ? data.choices?.[0]?.message?.content : extractModelText(data));
     if (!reply) return res.status(502).json({ error: "Cloudflare вернул пустой или неизвестный формат ответа." });
 
     // Adaptive second-pass review independently checks medium and high-complexity answers for omissions, contradictions and unsupported claims.
@@ -928,7 +991,7 @@ app.post("/api/chat", async (req, res) => {
 
     // One automatic repair pass prevents internal planning text and malformed model output
     // from leaking into the chat. The original answer is kept if the repair call fails.
-    if (hasInternalLeak(reply)) {
+    if (provider !== "DeepSeek" && hasInternalLeak(reply)) {
       try {
         const repairInstruction = {
           role: "system",
