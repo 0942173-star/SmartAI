@@ -8,4 +8,10 @@ contextBridge.exposeInMainWorld("smartAIUpdater", {
     ipcRenderer.on("smartai:update-status", listener);
     return () => ipcRenderer.removeListener("smartai:update-status", listener);
   }
+  onAuthDeepLink: callback => {
+    const listener = (_event, url) => callback(url);
+    ipcRenderer.on("vortex:auth-deep-link", listener);
+    return () => ipcRenderer.removeListener("vortex:auth-deep-link", listener);
+  },
+  openAuthUrl: url => ipcRenderer.invoke("vortex:open-auth-url", url)
 });
