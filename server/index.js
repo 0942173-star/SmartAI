@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
 const crypto = require("crypto");
+const { createRemoteJWKSet, jwtVerify } = require("jose");
 
 const app = express();
 app.disable("x-powered-by");
@@ -63,6 +64,36 @@ app.use(express.static(webAppDir, { extensions: ["html"], setHeaders(res, filePa
 const cleanEnv = (value) => typeof value === "string"
   ? value.replace(/^\uFEFF/, "").trim().replace(/^["']|["']$/g, "")
   : "";
+
+// Supabase Auth: Google OAuth, email OTP and SMS OTP. The API accepts only verified user sessions.
+const supabaseUrl = cleanEnv(process.env.SUPABASE_URL).replace(/\/$/, "");
+const supabaseAnonKey = cleanEnv(process.env.SUPABASE_ANON_KEY);
+let supabaseJwks = null;
+if (supabaseUrl) {
+  try { supabaseJwks = createRemoteJWKSet(new URL(supabaseUrl + "/auth/v1/.well-known/jwks.json")); }
+  catch (error) { console.error("Invalid SUPABASE_URL:", error.message); }
+}
+app.get("/api/auth/config", (_req, res) => {
+  const configured = Boolean(supabaseUrl && supabaseAnonKey && supabaseJwks);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ configured, supabaseUrl: configured ? supabaseUrl : "", supabaseAnonKey: configured ? supabaseAnonKey : "" });
+});
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/auth/config") return next();
+  if (!supabaseUrl || !supabaseAnonKey || !supabaseJwks) {
+    return res.status(503).json({ error: "Авторизация Vortex ещё не настроена. Администратору нужно подключить Supabase." });
+  }
+  const match = (req.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: "Войдите в аккаунт Vortex, чтобы продолжить." });
+  try {
+    const verified = await jwtVerify(match[1], supabaseJwks, { issuer: supabaseUrl + "/auth/v1", audience: "authenticated" });
+    req.vortexUser = { id: verified.payload.sub, email: verified.payload.email || null, phone: verified.payload.phone || null };
+    if (!req.vortexUser.id) throw new Error("Missing user id");
+    return next();
+  } catch (_error) {
+    return res.status(401).json({ error: "Сессия недействительна или истекла. Войдите снова." });
+  }
+});
 
 const SYSTEM_PROMPT = `Ты — Vortex, продвинутый универсальный ИИ-помощник. Твоя задача — давать максимально полезные, точные и продуманные ответы.
 
