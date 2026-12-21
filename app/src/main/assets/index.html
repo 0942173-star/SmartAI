@@ -958,7 +958,7 @@ body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .
 /* Promo code redemption */
 .promoRedeem{margin-top:16px;padding:14px;border:1px solid #514565;border-radius:12px;background:#211d29}.promoRedeem label{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.promoRedeem label strong{font-size:13px}.promoRedeem label small,.promoStatus{font-size:11px;color:#aaa}.promoInputRow{display:flex;gap:8px}.promoInputRow input{flex:1;min-width:0;padding:10px 12px;border:1px solid #514b5e;border-radius:8px;background:#17151d;color:#fff;font:inherit;text-transform:uppercase}.promoInputRow button{padding:10px 14px;border:0;border-radius:8px;background:#8b63c7;color:white;font-weight:700;cursor:pointer}.promoInputRow button:disabled{opacity:.55;cursor:wait}.promoStatus{min-height:15px;margin:8px 0 0}.promoStatus.success{color:#7bd69a}.promoStatus.error{color:#ff9292}body.light .promoRedeem{background:#f6f2fc;border-color:#ded2ef}body.light .promoInputRow input{background:#fff;color:#222;border-color:#ddd}
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.7.2</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
+<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.7.3</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings" aria-label="Закрыть настройки" title="Вернуться в чат">←</button><div><h2>Настройки</h2><p>Управляйте внешним видом, поведением ИИ и данными приложения.</p></div></div>
  <nav class="settingsNav" aria-label="Разделы настроек">
@@ -991,7 +991,7 @@ body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .
   </section>
   <section class="settingsGroup" id="settingPlans">
    <h3>Уровни Vortex</h3>
-   <p class="settingsIntro">Выбери режим работы ИИ. Сейчас это предварительный выбор возможностей: регистрация и приём платежей временно отключены, поэтому покупка и проверка оплаченной подписки ещё не работают.</p>
+   <p class="settingsIntro">Выбери режим работы ИИ. Доступные уровни показывают возможности моделей; оформление и проверка оплаченной подписки пока не подключены.</p>
    <div class="vortexPlans">
     <button type="button" class="vortexPlan" data-plan="vip"><span class="planName">VIP</span><strong>Уверенный помощник</strong><small>Глубокое рассуждение, до 5 000 токенов ответа, тщательная проверка сложных задач.</small><span class="planSelect">Выбрать VIP</span></button>
     <button type="button" class="vortexPlan" data-plan="plus"><span class="planName">Plus</span><strong>Продвинутый режим</strong><small>Глубокое рассуждение, до 7 000 токенов ответа, расширенный разбор кода и документов.</small><span class="planSelect">Выбрать Plus</span></button>
@@ -1043,7 +1043,7 @@ body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .
    <button class="settingsAction success" id="downloadUpdate" style="display:none">Скачать обновление</button>
    <button class="settingsAction" id="installUpdate" style="display:none">Перезапустить и установить</button>
    <div class="settingsButtonRow"><button class="settingsAction" id="resetSettings">Сбросить все настройки</button></div>
-   <div class="settingsVersion">Vortex · Версия 1.7.2 · Временный режим без регистрации и Supabase; фирменный стиль Vortex.</div>
+   <div class="settingsVersion">Vortex · Версия 1.7.3 · Временный режим без регистрации и Supabase; фирменный стиль Vortex.</div>
   </section>
  </div>
  <div class="settingsFooter"><span>Настройки сохраняются автоматически на этом устройстве.</span></div>
