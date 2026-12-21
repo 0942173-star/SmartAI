@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("smartAIUpdater", {
     return () => ipcRenderer.removeListener("smartai:update-status", listener);
   }
 });
+contextBridge.exposeInMainWorld("smartAILocalAI", { chat: messages => ipcRenderer.invoke("vortex:local-ai-chat", messages) });
 contextBridge.exposeInMainWorld("smartAIAuth", {
   onAuthDeepLink: callback => {
     const listener = (_event, url) => callback(url);
