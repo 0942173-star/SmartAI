@@ -25,7 +25,7 @@
       "package.json",
       "desktop/preload.js",
       "app/src/main/assets/smartai-icon.svg",
-      "app/src/main/assets/smartai-icon.ico",
+      "app/src/main/assets/smartai-icon.ico"
     ],
     "win": {
       "target": [
