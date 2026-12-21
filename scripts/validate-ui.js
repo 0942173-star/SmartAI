@@ -101,11 +101,11 @@ for (const [label, marker] of serverQualityChecks) {
 
 const downloadPageChecks = [
   ["download page title", "Vortex — Скачать приложение"],
-  ["Windows 1.4.0 installer link", "Vortex.Setup.1.4.0.exe"],
+  ["Windows 1.4.1 installer link", "Vortex.Setup.1.4.1.exe"],
   ["iPhone web app instructions", "На экран Домой"],
   ["Android PWA installation instructions", "Google Chrome на Android"],
   ["Android install is explicitly a PWA, not an APK", "без отдельного APK"],
-  ["Vortex release version matches installer", "Vortex.Setup.1.4.0.exe"],
+  ["Vortex release version matches installer", "Vortex.Setup.1.4.1.exe"],
   ["search engine canonical URL", "rel=\"canonical\""],
   ["Vortex software structured data", "\"@type\":\"SoftwareApplication\""],
   ["download page feature section", "Всё важное — в одном помощнике"]
@@ -142,7 +142,7 @@ if (!process.exitCode) {
 const mobileUpdateChecks = [
   ["Mobile PWA update notice", html.includes("vortex-update-notice")],
   ["Manual service worker activation", html.includes("VORTEX_SKIP_WAITING") && serviceWorker.includes("VORTEX_SKIP_WAITING")],
-  ["PWA cache versioned", serviceWorker.includes("vortex-shell-v1.4.0")],
+  ["PWA cache versioned", serviceWorker.includes("vortex-shell-v1.4.1")],
   ["Update checks bypass HTTP cache", html.includes('updateViaCache:"none"')],
   ["Periodic PWA update check", html.includes("60*60*1000")]
 ];
