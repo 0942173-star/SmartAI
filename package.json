@@ -1,6 +1,6 @@
 {
   "name": "vortex-desktop",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Vortex AI desktop app for Windows",
   "main": "desktop/main.js",
   "private": true,
@@ -46,6 +46,7 @@
   "dependencies": {
     "express": "^4.21.2",
     "openai": "^4.86.1",
-    "pdf-parse": "^1.1.1"
+    "pdf-parse": "^1.1.1",
+    "jose": "^5.10.0"
   }
 }
