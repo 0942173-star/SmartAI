@@ -1061,6 +1061,8 @@ function applySettings(){
  document.getElementById('researchModeButton')?.classList.toggle('active',!!settings.researchMode);
  document.getElementById('codexModeButton')?.classList.toggle('active',!!settings.codingMode);
  document.getElementById('codexModeButton')?.setAttribute('aria-pressed',String(!!settings.codingMode));
+ const promptField=document.getElementById('prompt');
+ if(promptField)promptField.placeholder=settings.codingMode?'Опиши задачу по программированию…':'Напишите сообщение...';
  const notes=document.getElementById('memoryNotes');
  if(notes){let savedNotes='';try{savedNotes=localStorage.getItem('smartai-memory-notes')||''}catch{}notes.value=savedNotes||settings.memoryNotes||'';}
  document.body.classList.toggle('light',settings.theme==='light');
