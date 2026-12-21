@@ -237,9 +237,9 @@ function estimateReasoningEffort(query, requested = "medium") {
   const text = String(query || "").trim();
   const base = ["low", "medium", "high"].includes(requested) ? requested : "low";
   const signals = [
-    /\\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step|implement|refactor|audit)\\b/i,
+    /\b(compare|comparison|analy[sz]e|research|debug|architecture|strategy|evaluate|calculate|prove|design|plan|step[- ]by[- ]step|implement|refactor|audit)\b/i,
     /(сравни|сравнение|проанализ|исследу|отлад|архитектур|стратег|оцени|рассчитай|докажи|спроектируй|составь план|пошагов|подробно|несколько вариантов|реализуй|перепиши|проверь код|найди ошиб)/i,
-    /(?:\\b\\d{2,}\\b|таблиц|формул|код|ошибк|лог|услови|ограничени|файл|функци|алгоритм|математ|уравнен|неравенств|логарифм|производн|интеграл|предел|вычисл|доказательств)/i,
+    /(?:\b\\d{2,}\b|таблиц|формул|код|ошибк|лог|услови|ограничени|файл|функци|алгоритм|математ|уравнен|неравенств|логарифм|производн|интеграл|предел|вычисл|доказательств)/i,
     /(trade-?offs|edge cases|root cause|multiple steps|end.to.end|many constraints|multiple files|production|security|performance)/i
   ];
   const score = signals.reduce((total, pattern) => total + (pattern.test(text) ? 1 : 0), 0);
@@ -320,7 +320,7 @@ async function searchWeb(query) {
 
 async function runAgentResearch(task) {
   const base=String(task||"").trim().slice(0,400);
-  const topic=base.replace(/^(?:найди|исследуй|изучи|сравни|подготовь отч[её]т|сделай обзор)\\s+/i,"").replace(/\\b(?:сделай таблицу|выпиши плюсы и минусы|найди статьи|найди источники)\\b/gi,"").trim();
+  const topic=base.replace(/^(?:найди|исследуй|изучи|сравни|подготовь отч[её]т|сделай обзор)\s+/i,"").replace(/\b(?:сделай таблицу|выпиши плюсы и минусы|найди статьи|найди источники)\b/gi,"").trim();
   const queries=[...new Set([base,topic&&topic+" официальные данные факты",topic&&topic+" независимый обзор проверка"].filter(Boolean))].slice(0,3);
   const batches=await Promise.allSettled(queries.map(query=>searchWeb(query)));
   const results=[],completed=[];
