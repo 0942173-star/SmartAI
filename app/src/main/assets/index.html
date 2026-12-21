@@ -974,6 +974,9 @@ body:not(.authenticated) .top,body:not(.authenticated) .appShell,body:not(.authe
 .vortexPlan .planName{font-size:12px;font-weight:800;letter-spacing:1.5px;color:#c6a4ff}.vortexPlan strong{font-size:14px}.vortexPlan small{font-size:11px;line-height:1.5;color:#b5b0c2}.vortexPlan .planSelect{margin-top:auto;padding-top:5px;font-size:11px;font-weight:700;color:#d7bdff}.planCurrent{padding:11px 13px;border-radius:10px;background:#292432;color:#e3d2ff;font-size:13px;font-weight:650}
 @media(max-width:620px){.vortexPlans{grid-template-columns:1fr}.vortexPlan{min-height:0}}
 body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .vortexPlan small{color:#666}body.light .vortexPlan.selected{background:#f3edff;border-color:#8a62d2}body.light .planCurrent{background:#f0eaff;color:#4c347c}
+
+/* Promo code redemption */
+.promoRedeem{margin-top:16px;padding:14px;border:1px solid #514565;border-radius:12px;background:#211d29}.promoRedeem label{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.promoRedeem label strong{font-size:13px}.promoRedeem label small,.promoStatus{font-size:11px;color:#aaa}.promoInputRow{display:flex;gap:8px}.promoInputRow input{flex:1;min-width:0;padding:10px 12px;border:1px solid #514b5e;border-radius:8px;background:#17151d;color:#fff;font:inherit;text-transform:uppercase}.promoInputRow button{padding:10px 14px;border:0;border-radius:8px;background:#8b63c7;color:white;font-weight:700;cursor:pointer}.promoInputRow button:disabled{opacity:.55;cursor:wait}.promoStatus{min-height:15px;margin:8px 0 0}.promoStatus.success{color:#7bd69a}.promoStatus.error{color:#ff9292}body.light .promoRedeem{background:#f6f2fc;border-color:#ded2ef}body.light .promoInputRow input{background:#fff;color:#222;border-color:#ddd}
 </style></head><body class="authenticated"><div class="spaceWallpaper" aria-hidden="true"></div>
 <header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.7.2</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
@@ -1016,6 +1019,11 @@ body.light .vortexPlan{background:#fff;color:#222;border-color:#ddd}body.light .
    </div>
    <div class="planCurrent" id="planCurrent" aria-live="polite">Текущий режим: VIP</div>
    <p class="settingsIntro">Реальная сила модели зависит от подключённого ИИ-провайдера и доступных ему моделей. Для платных подписок позже понадобится безопасная проверка платежей на сервере.</p>
+   <div class="promoRedeem">
+    <label for="vortexPromoCode"><strong>Промокод</strong><small>Введи код, чтобы активировать Premium.</small></label>
+    <div class="promoInputRow"><input id="vortexPromoCode" type="text" maxlength="100" autocomplete="off" autocapitalize="characters" placeholder="Введи промокод"><button type="button" id="redeemVortexPromo">Активировать</button></div>
+    <p id="promoRedeemStatus" class="promoStatus" role="status" aria-live="polite"></p>
+   </div>
   </section>
   <section class="settingsGroup" id="settingInput">
    <h3>Ввод и голос</h3><p class="settingsIntro">Настройте отправку сообщений, распознавание речи и озвучивание ответов.</p>
@@ -1105,7 +1113,26 @@ function applyPlanSelection(){
  const labels={vip:'VIP — глубокое рассуждение и ответы до 5 000 токенов',plus:'Plus — расширенный разбор и ответы до 7 000 токенов',premium:'Premium — максимальный режим и ответы до 9 000 токенов'};
  const status=document.getElementById('planCurrent');if(status)status.textContent='Текущий режим: '+labels[tier];
 }
-document.querySelectorAll('.vortexPlan').forEach(button=>button.addEventListener('click',()=>{settings.subscriptionTier=button.dataset.plan;saveSettings();applyPlanSelection();hint.textContent='Выбран режим '+button.dataset.plan.toUpperCase()+'. Оплата пока не подключена.'}));
+document.querySelectorAll('.vortexPlan').forEach(button=>button.addEventListener('click',()=>{
+ const requested=button.dataset.plan;
+ if(requested==='premium'&&!settings.premiumLicense){hint.textContent='Для Premium сначала активируй промокод.';document.getElementById('vortexPromoCode')?.focus();return}
+ settings.subscriptionTier=requested;saveSettings();applyPlanSelection();hint.textContent='Выбран режим '+requested.toUpperCase()+'.';
+}));
+const redeemPromoButton=document.getElementById('redeemVortexPromo');
+redeemPromoButton?.addEventListener('click',async()=>{
+ const field=document.getElementById('vortexPromoCode'),status=document.getElementById('promoRedeemStatus');
+ const code=String(field?.value||'').trim();
+ if(!code){status.textContent='Введи промокод.';status.className='promoStatus error';return}
+ redeemPromoButton.disabled=true;status.textContent='Проверяем промокод…';status.className='promoStatus';
+ try{
+  const response=await fetch('https://smartai-ttg2.onrender.com/api/redeem-promo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||!data.license)throw new Error(data.error||'Не удалось активировать промокод.');
+  settings.premiumLicense=data.license;settings.subscriptionTier='premium';saveSettings();applyPlanSelection();
+  field.value='';status.textContent='Пожизненный Premium активирован на этом устройстве.';status.className='promoStatus success';hint.textContent='Premium успешно активирован.';
+ }catch(error){status.textContent=error.message||'Ошибка активации.';status.className='promoStatus error'}
+ finally{redeemPromoButton.disabled=false}
+});
 function applySettings(){
  applyPlanSelection();
  document.getElementById('agentModeButton')?.classList.toggle('active',!!settings.agentMode);
