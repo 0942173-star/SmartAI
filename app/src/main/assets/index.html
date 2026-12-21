@@ -1460,24 +1460,37 @@ async function send(){
  const pending=add('Готовлю ответ…','bot');
  pending.classList.add('is-streaming');
  try{
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),stream:true,settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):'',knowledgeContext:retrieveKnowledgeContext(v),feedbackContext:feedbackContext(),conversationSummary:(chats.find(c=>c.id===currentChatId)?.summary||'').slice(0,2200)}})});
-  if(!response.ok){const errorData=await response.json().catch(()=>({}));throw new Error(errorData.error||('Ошибка сервера: '+response.status))}
-  let data={},replyText='';
-  if((response.headers.get('content-type')||'').includes('text/event-stream')){
-   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
-   const consume=block=>{let eventName='message',payload='';for(const line of block.split(/\r?\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))payload+=line.slice(5).trim()}
-    if(!payload)return;let item;try{item=JSON.parse(payload)}catch{return}
-    if(eventName==='delta'&&typeof item.text==='string'){replyText+=item.text;pending.textContent=replyText;scrollChat()}
-    else if(eventName==='done')data=item;
-    else if(eventName==='error')throw new Error(item.error||'Поток ответа прервался. Попробуй ещё раз.');
-   };
-   while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block)}
-   if(buffer.trim())consume(buffer);
-   if(!replyText.trim())throw new Error('Модель не вернула ответ. Попробуй ещё раз.');
-  }else{
-   data=await response.json().catch(()=>({}));replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
-  }
-  pending.classList.remove('is-streaming');
+  let data={},replyText='',usedLocal=false;
+   const canUseLocal=!!window.smartAILocalAI&&!imageData&&!settings.webSearch&&!settings.agentMode&&!settings.researchMode;
+   if(canUseLocal){
+    try{
+     data=await window.smartAILocalAI.chat(conversation.slice(-40));
+     replyText=data.reply||'Локальная модель не вернула ответ.';
+     usedLocal=true;
+     await revealReply(pending,replyText);
+    }catch(localError){
+     hint.textContent='Локальный ИИ недоступен — пробую облачный резервный режим…';
+    }
+   }
+   if(!usedLocal){
+    const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:conversation.slice(-40),stream:true,settings:{...settings,memoryContext:settings.memoryEnabled?(localStorage.getItem('smartai-memory-notes')||'').slice(0,4000):'',knowledgeContext:retrieveKnowledgeContext(v),feedbackContext:feedbackContext(),conversationSummary:(chats.find(c=>c.id===currentChatId)?.summary||'').slice(0,2200)}})});
+    if(!response.ok){const errorData=await response.json().catch(()=>({}));throw new Error(errorData.error||('Ошибка сервера: '+response.status))}
+    if((response.headers.get('content-type')||'').includes('text/event-stream')){
+     const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+     const consume=block=>{let eventName='message',payload='';for(const line of block.split(/\\r?\\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))payload+=line.slice(5).trim()}
+      if(!payload)return;let item;try{item=JSON.parse(payload)}catch{return}
+      if(eventName==='delta'&&typeof item.text==='string'){replyText+=item.text;pending.textContent=replyText;scrollChat()}
+      else if(eventName==='done')data=item;
+      else if(eventName==='error')throw new Error(item.error||'Поток ответа прервался. Попробуй ещё раз.');
+     };
+     while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const blocks=buffer.split(/\\r?\\n\\r?\\n/);buffer=blocks.pop()||'';for(const block of blocks)consume(block)}
+     if(buffer.trim())consume(buffer);
+     if(!replyText.trim())throw new Error('Модель не вернула ответ. Попробуй ещё раз.');
+    }else{
+     data=await response.json().catch(()=>({}));replyText=data.reply||'Сервер не вернул ответ.';await revealReply(pending,replyText);
+    }
+   }
+   pending.classList.remove('is-streaming');
   replyText=cleanVisibleReply(replyText);
   if(!replyText)throw new Error('Не удалось сформировать чистый ответ. Попробуй повторить вопрос.');
   conversation.push({role:'assistant',content:replyText});
