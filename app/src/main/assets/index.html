@@ -814,10 +814,13 @@ async function generateImage(prompt){
   const response=await fetch(IMAGE_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||('Ошибка сервера: '+response.status));
+  if(typeof data.image!=='string'||!data.image.startsWith('data:image/'))throw new Error('Сервис не вернул готовое изображение. Попробуй ещё раз.');
   pending.textContent='Готово! Вот твоё изображение:';
   const img=document.createElement('img');img.src=data.image;img.alt=prompt;img.style.cssText='display:block;width:min(100%,520px);max-height:520px;object-fit:contain;border-radius:14px;margin-top:10px';
+  img.onerror=()=>{pending.textContent='Изображение получено, но браузер не смог его показать. Попробуй создать его ещё раз.'};
   pending.appendChild(img);
-  const download=document.createElement('a');download.href=data.image;download.download='smartai-image.jpg';download.textContent='Скачать изображение';download.style.cssText='display:inline-block;margin-top:10px;color:#b8c4ff';pending.appendChild(download);
+  const download=document.createElement('a');download.href=data.image;download.download='vortex-image.'+((data.image.match(/^data:image\\/([^;]+)/)||[])[1]||'png').replace('jpeg','jpg');download.textContent='Скачать изображение';download.style.cssText='display:inline-block;margin-top:10px;color:#b8c4ff';pending.appendChild(download);
+  if(data.provider)hint.textContent='Изображение создано ('+data.provider+').';
   conversation.push({role:'user',content:'Создай изображение: '+prompt},{role:'assistant',content:'Создано изображение по запросу: '+prompt});persistCurrent();
   hint.textContent='Изображение создано. Можешь описать следующее.';
  }catch(error){const message=error&&error.name==='TypeError'?'Нет соединения с сервером. Проверь интернет и попробуй ещё раз.':error&&error.name==='AbortError'?'Запрос занял слишком много времени. Попробуй ещё раз.':(error.message||'Не удалось создать изображение.');pending.textContent=message;hint.textContent='Не получилось создать изображение — можно повторить попытку.'}
@@ -845,7 +848,8 @@ async function summarizeCurrentChat(){
 async function send(){
  const v=input.value.trim()+attachedTextFile;if((!v&&!selectedImage)||sendButton.disabled)return;
  if(/^\/summarize(?:\s|$)/i.test(input.value.trim())){input.value='';attachedTextFile='';await summarizeCurrentChat();return}
- if(imageGenerationMode){if(selectedImage){hint.textContent='Сначала убери прикреплённое фото: генерация пока работает по описанию.';return}return generateImage(v)}
+ const imageIntent=/^(?:\\s*)(?:нарисуй|сгенерируй(?:\\s+мне)?(?:\\s+изображение)?|создай(?:\\s+мне)?\\s+(?:изображение|картинку|фото)|сделай(?:\\s+мне)?\\s+(?:картинку|изображение|фото)|generate\\s+(?:an?\\s+)?image|draw\\s+)/i.test(v);
+ if(imageGenerationMode||imageIntent){if(selectedImage){hint.textContent='Генерация по тексту пока не редактирует прикреплённые фото. Убери фото и отправь описание.';return}return generateImage(v)}
  const imageData=selectedImage;const messageText=v||(imageData?'Посмотри на это изображение и подробно опиши, что на нём.':'');
  const w=document.getElementById('welcome');if(w)w.remove();
  const bubble=add(messageText,'user');
