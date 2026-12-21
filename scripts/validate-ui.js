@@ -162,7 +162,7 @@ if (!process.exitCode) {
 const mobileUpdateChecks = [
   ["Mobile PWA update notice", html.includes("vortex-update-notice")],
   ["Manual service worker activation", html.includes("VORTEX_SKIP_WAITING") && serviceWorker.includes("VORTEX_SKIP_WAITING")],
-  ["PWA cache versioned", serviceWorker.includes("vortex-shell-v1.5.0")],
+  ["PWA cache version matches package version", serviceWorker.includes("vortex-shell-v" + pkg.version)],
   ["Update checks bypass HTTP cache", html.includes('updateViaCache:"none"')],
   ["Periodic PWA update check", html.includes("60*60*1000")]
 ];
