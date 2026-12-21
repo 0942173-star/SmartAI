@@ -10,6 +10,12 @@ permissions:
   contents: write
   actions: read
 
+# Multiple commits can arrive while a release is being prepared. Keep only
+# the newest Windows build so two runs never race to publish the same version.
+concurrency:
+  group: vortex-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     runs-on: windows-latest
