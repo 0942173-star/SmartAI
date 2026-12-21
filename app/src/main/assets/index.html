@@ -641,7 +641,7 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
   .entry #attach, .entry #fileAttach { font-size: 18px; }
 }
 
-/* Vortex 1.5.3 — polished mobile layout */
+/* Vortex 1.5.4 — polished mobile layout */
 @media(max-width:760px){
   html,body{height:100%;min-height:100%;overflow:hidden}
   body{min-height:100dvh}
@@ -713,8 +713,68 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
   .entry #attach,.entry #fileAttach,.entry #voiceInput,.entry #speakLast,.entry #send{height:42px!important;min-height:42px!important}
 }
 @media(prefers-reduced-motion:reduce){.top,.bottom,.settingsGroup,.msg{animation:none!important;transition:none!important}}
+
+/* Desktop-only workspace: independent from the mobile PWA layout. */
+@media(min-width:761px){
+ html,body{height:100%;min-height:100%;overflow:hidden}
+ body{min-width:900px;min-height:100vh;display:flex;flex-direction:column}
+ .top{height:72px;min-height:72px;padding:0 28px!important;gap:15px;border-bottom:1px solid #29283d!important}
+ .topContext{display:flex;align-items:baseline;gap:12px}
+ .topContext strong{font-size:21px;letter-spacing:-.45px}
+ .topContext span{display:inline-block!important;font-size:11px!important;color:#8989a5!important;border-left:1px solid #45415d;padding-left:12px}
+ .topIcon,.settingsBtn{min-height:40px;padding:0 15px;border-radius:11px;font-size:13px}
+ .appShell{flex-direction:row;min-height:0;overflow:hidden}
+ .historySidebar{order:0;width:276px;min-width:276px;flex:0 0 276px;border-left:0;border-right:1px solid #29283d;background:rgba(9,11,25,.82);box-shadow:10px 0 35px #0001}
+ .historySidebar.collapsed{width:0;min-width:0;flex-basis:0}
+ .historyHead{padding:23px 18px 15px;font-size:14px}
+ .historyList{padding:5px 12px 20px}
+ .historyItem{min-height:44px;padding:12px;border-radius:10px}
+ .historyTitle{font-size:13px}
+ .chatArea{order:1;min-width:0;max-width:none;position:relative}
+ .chat{width:min(100%,1120px);margin:0 auto;padding:34px clamp(28px,5vw,76px) 28px;gap:22px}
+ .welcome{width:min(760px,100%);max-width:760px;padding:28px 20px}
+ .welcome b{font-size:34px;letter-spacing:-1px}
+ .welcome p{font-size:15px}
+ .promptSuggestions{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px;margin:26px auto 0}
+ .promptSuggestions button{min-height:94px;padding:15px;text-align:left;border-radius:13px}
+ .msg{max-width:min(82%,820px);padding:16px 19px;border-radius:17px;font-size:var(--message-font,15px);line-height:1.6}
+ .msg.bot{max-width:min(92%,900px)}
+ .bottom{padding:15px 28px 18px!important;border-top:1px solid #29283d!important;background:rgba(5,7,20,.9)!important}
+ .bottom>.entry,.bottom>.preview,#imageOptions{width:min(100%,1040px)!important;margin-left:auto!important;margin-right:auto!important}
+ .bottom .entry{display:grid;grid-template-columns:48px 48px 48px minmax(0,1fr) 48px 48px 78px 88px 52px;grid-template-rows:40px minmax(64px,auto) 44px;align-items:center;gap:8px;padding:12px;border-radius:17px}
+ .entry .modeButton{grid-row:1;min-height:36px;padding:0 13px;font-size:12px}
+ .entry #imageMode{grid-column:1}
+ .entry #agentModeButton{grid-column:2}
+ .entry #researchModeButton{grid-column:3}
+ .entry textarea#prompt{grid-column:1/-1;grid-row:2;width:100%;min-height:64px;max-height:190px;padding:14px 15px;background:#171b2a;border:1px solid #343b52;border-radius:12px;color:#f4f5ff;font:15px/1.5 Arial,sans-serif;resize:vertical;outline:none}
+ .entry #attach{grid-column:1;grid-row:3}
+ .entry #fileAttach{grid-column:2;grid-row:3}
+ .entry #voiceInput{grid-column:3;grid-row:3}
+ .entry #speakLast{grid-column:4;grid-row:3;justify-self:start}
+ .entry #send{grid-column:9;grid-row:3}
+ .entry #attach,.entry #fileAttach,.entry #voiceInput,.entry #speakLast,.entry #send{width:auto;min-width:44px;height:42px;min-height:42px;border-radius:11px;font-size:13px}
+ .entry #send{width:52px;font-size:19px}
+ .composerTools{width:min(100%,1040px);margin:0 auto;padding:8px 2px 0}
+ .hint{width:min(100%,1040px);margin:8px auto 0;text-align:left;font-size:11px}
+ .settingsScreen{z-index:40}
+ .settingsHeader{padding-left:34px!important}
+ .settingsScroll{width:min(900px,100%);padding:26px 28px 44px}
+ .settingsGroup{padding:22px 24px;border-radius:15px}
+ .settingsNav{padding-left:max(28px,calc((100vw - 900px)/2));padding-right:max(28px,calc((100vw - 900px)/2))}
+}
+@media(min-width:761px) and (max-height:700px){
+ .top{height:60px;min-height:60px}
+ .chat{padding-top:20px;padding-bottom:16px;gap:14px}
+ .welcome{padding:12px}
+ .welcome b{font-size:29px}
+ .promptSuggestions{margin-top:16px}
+ .promptSuggestions button{min-height:76px}
+ .bottom{padding-top:9px!important;padding-bottom:10px!important}
+ .bottom .entry{grid-template-rows:34px minmax(54px,auto) 40px;padding:9px}
+}
+
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.3</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
+<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.4</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings" aria-label="Закрыть настройки" title="Вернуться в чат">←</button><div><h2>Настройки</h2><p>Управляйте внешним видом, поведением ИИ и данными приложения.</p></div></div>
  <nav class="settingsNav" aria-label="Разделы настроек">
@@ -782,7 +842,7 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
    <button class="settingsAction success" id="downloadUpdate" style="display:none">Скачать обновление</button>
    <button class="settingsAction" id="installUpdate" style="display:none">Перезапустить и установить</button>
    <div class="settingsButtonRow"><button class="settingsAction" id="resetSettings">Сбросить все настройки</button></div>
-   <div class="settingsVersion">Vortex · Установленная версия: 1.5.3 (мобильная PWA).</div>
+   <div class="settingsVersion">Vortex · Установленная версия: 1.5.4 (мобильная PWA).</div>
   </section>
  </div>
  <div class="settingsFooter"><span>Настройки сохраняются автоматически на этом устройстве.</span></div>
