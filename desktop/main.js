@@ -277,6 +277,30 @@ function installDownloadedUpdate() {
   return { ok: true };
 }
 
+ipcMain.handle("vortex:local-ai-chat", async (_event, messages) => {
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) throw new Error("Некорректная история диалога для локального ИИ.");
+  const safeMessages = messages.filter(message => message && ["system", "user", "assistant"].includes(message.role))
+    .map(message => ({ role: message.role, content: typeof message.content === "string" ? message.content.slice(0, 30000) : "" }))
+    .filter(message => message.content.trim());
+  if (!safeMessages.length || safeMessages[safeMessages.length - 1].role !== "user") throw new Error("Добавьте текстовый вопрос для локального ИИ.");
+  const model = "qwen2.5:3b";
+  let response;
+  try {
+    response = await fetch("http://127.0.0.1:11434/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: safeMessages, stream: false }),
+      signal: AbortSignal.timeout(180000)
+    });
+  } catch (_) {
+    throw new Error("Локальный ИИ не запущен. Установите Ollama и загрузите модель qwen2.5:3b.");
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(result.error || "Локальная модель не ответила.").slice(0, 240));
+  const reply = result.message && typeof result.message.content === "string" ? result.message.content.trim() : "";
+  if (!reply) throw new Error("Локальная модель вернула пустой ответ.");
+  return { reply, model, provider: "Локальный ИИ (Ollama)", local: true };
+});
+
 function configureAutoUpdater() {
   ipcMain.handle("smartai:check-updates", () => checkActionsUpdate());
   ipcMain.handle("smartai:download-update", () => downloadActionsUpdate());
