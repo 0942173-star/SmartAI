@@ -782,6 +782,9 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
  .spaceWallpaper{background:radial-gradient(ellipse at 52% 0%,#24212d 0%,#15151b 42%,#101114 82%)!important;opacity:1}
  .spaceWallpaper:before,.spaceWallpaper:after{display:none!important}
  .top{height:68px;min-height:68px;padding:0 30px!important;background:rgba(18,19,23,.96)!important;border-bottom:1px solid #292a31!important;box-shadow:0 4px 22px #0002}
+ .desktopCodexButton{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 16px;border:1px solid #5b456d;border-radius:10px;background:#292231;color:#d9c4ec;font:600 13px Arial,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+ .desktopCodexButton:hover{background:#382b43;border-color:#9874ad}
+ .desktopCodexButton.active{background:#684b7c;border-color:#a17ab8;color:#fff;box-shadow:0 0 0 3px #9874b51c}
  .topIcon,.settingsBtn{background:#202127!important;border:1px solid #34353e!important;color:#d8d8df!important;border-radius:10px!important;transition:background .18s,border-color .18s}
  .topIcon:hover,.settingsBtn:hover{background:#292a32!important;border-color:#5a4b76!important;transform:none!important}
  .topContext strong{font-size:20px!important;font-weight:650;letter-spacing:-.5px;color:#f1f0f4}
@@ -944,7 +947,7 @@ body.light .bottom .entry #prompt::placeholder{color:#777!important}
 }
 
 </style></head><body><div class="spaceWallpaper" aria-hidden="true"></div>
-<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.7</span></div><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
+<header class="top"><button class="topIcon" id="historyToggle" aria-label="Показать или скрыть меню" title="Меню">☰</button><div class="topContext"><strong>Vortex</strong><span>Версия 1.5.7</span></div><button type="button" class="desktopCodexButton" id="desktopCodexButton" aria-pressed="false" title="Включить помощника по программированию">⌘ Codex</button><button class="settingsBtn" id="settingsBtn" aria-label="Настройки">Настройки</button></header>
 <section class="settingsScreen" id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button class="backBtn" id="closeSettings" aria-label="Закрыть настройки" title="Вернуться в чат">←</button><div><h2>Настройки</h2><p>Управляйте внешним видом, поведением ИИ и данными приложения.</p></div></div>
  <nav class="settingsNav" aria-label="Разделы настроек">
@@ -1061,6 +1064,8 @@ function applySettings(){
  document.getElementById('researchModeButton')?.classList.toggle('active',!!settings.researchMode);
  document.getElementById('codexModeButton')?.classList.toggle('active',!!settings.codingMode);
  document.getElementById('codexModeButton')?.setAttribute('aria-pressed',String(!!settings.codingMode));
+ document.getElementById('desktopCodexButton')?.classList.toggle('active',!!settings.codingMode);
+ document.getElementById('desktopCodexButton')?.setAttribute('aria-pressed',String(!!settings.codingMode));
  const promptField=document.getElementById('prompt');
  if(promptField)promptField.placeholder=settings.codingMode?'Опиши задачу по программированию…':'Напишите сообщение...';
  const notes=document.getElementById('memoryNotes');
@@ -1099,7 +1104,9 @@ function openSettings(){saveSettings();settingsScreen.classList.add('active');se
 function closeSettings(){saveSettings();settingsScreen.classList.remove('active');settingsScreen.setAttribute('aria-hidden','true')}
 document.getElementById('settingsBtn').addEventListener('click',openSettings);document.getElementById('memoryNotes').addEventListener('input',()=>{try{localStorage.setItem('smartai-memory-notes',document.getElementById('memoryNotes').value)}catch{document.getElementById('connectionStatus').textContent='Не удалось сохранить заметки: возможно, закончилось место в хранилище.'}});document.getElementById('agentModeButton').addEventListener('click',()=>{settings.agentMode=!settings.agentMode;settings.researchMode=false;const toggle=document.getElementById('agentMode');if(toggle)toggle.checked=settings.agentMode;saveSettings();hint.textContent=settings.agentMode?'Агент включён: несколько поисковых шагов':'Агент выключен'});
 document.getElementById('researchModeButton').addEventListener('click',()=>{settings.researchMode=!settings.researchMode;if(settings.researchMode)settings.agentMode=false;saveSettings();hint.textContent=settings.researchMode?'Исследование включено':'Исследование выключено'});
-document.getElementById('codexModeButton').addEventListener('click',()=>{settings.codingMode=!settings.codingMode;saveSettings();input.placeholder=settings.codingMode?'Опиши задачу по программированию…':'Напишите сообщение...';hint.textContent=settings.codingMode?'Codex включён: помощь с кодом, отладка и ревью':'Режим Codex выключен';input.focus()});
+function toggleCodexMode(){settings.codingMode=!settings.codingMode;saveSettings();applySettings();hint.textContent=settings.codingMode?'Codex включён: помощь с кодом, отладка и ревью':'Режим Codex выключен';input.focus()}
+document.getElementById('codexModeButton').addEventListener('click',toggleCodexMode);
+document.getElementById('desktopCodexButton')?.addEventListener('click',toggleCodexMode);
 document.getElementById('closeSettings').addEventListener('click',closeSettings);
 settingIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',saveSettings)});
 settingIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{if(id==='speechRate'){settings.speechRate=el.value;const out=document.getElementById('speechRateValue');if(out)out.textContent=(Number(el.value)||1).toFixed(1).replace('.',',')+'×'}})});
