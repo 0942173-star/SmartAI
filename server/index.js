@@ -52,7 +52,7 @@ app.use("/api", (req, res, next) => {
     if (apiRateBuckets.size >= 5000) apiRateBuckets.delete(apiRateBuckets.keys().next().value);
   }
   apiRateBuckets.set(key, bucket);
-  if (bucket.count > 30) return res.status(429).json({ error: "Слишком много запросов. Подождите минуту и попробуйте снова." });
+  if (bucket.count > 120) return res.status(429).json({ error: "Слишком много запросов. Подождите минуту и попробуйте снова." });
   next();
 });
 
