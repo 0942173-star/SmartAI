@@ -65,7 +65,7 @@
     }
     phoneWidget = window.intlTelInput(phoneInput, {
       initialCountry: "gb",
-      preferredCountries: ["gb", "us", "de", "fr", "ua", "ru", "pl", "in"],
+      countryOrder: ["gb", "us", "de", "fr", "ua", "ru", "pl", "in"],
       countrySearch: true,
       separateDialCode: true,
       nationalMode: true,
@@ -302,7 +302,7 @@
         provider: "google",
         options: {
           redirectTo: desktop ? "vortex://auth-callback" : API_ORIGIN + "/",
-          skipBrowserRedirect: desktop
+          skipBrowserRedirect: true
         }
       });
       if (result.error) throw result.error;
