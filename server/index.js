@@ -368,7 +368,7 @@ app.get("/health", (_req, res) => {
       ? (cleanEnv(process.env.OPENAI_MODEL) || "gpt-6.3-astra")
       : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL),
     visionModel: VISION_MODEL,
-    configured: Boolean(cleanEnv(process.env.OPENAI_API_KEY) || (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))),
+    configured: Boolean(cleanEnv(process.env.OPENAI_API_KEY) || cleanEnv(process.env.DEEPSEEK_API_KEY) || (cleanEnv(process.env.CLOUDFLARE_API_TOKEN) && cleanEnv(process.env.CLOUDFLARE_ACCOUNT_ID))),
     primaryProvider: cleanEnv(process.env.OPENAI_API_KEY) ? "OpenAI" : cleanEnv(process.env.DEEPSEEK_API_KEY) ? "DeepSeek" : "Cloudflare",
     openaiConfigured: Boolean(cleanEnv(process.env.OPENAI_API_KEY)),
     deepseekConfigured: Boolean(cleanEnv(process.env.DEEPSEEK_API_KEY)),
