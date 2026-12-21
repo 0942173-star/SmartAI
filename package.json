@@ -1,6 +1,6 @@
 {
   "name": "vortex-desktop",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Vortex AI desktop app for Windows",
   "main": "desktop/main.js",
   "private": true,
@@ -10,7 +10,7 @@
     "start:server": "node server/index.js"
   },
   "devDependencies": {
-    "electron": "^41.7.1",
+    "electron": "^42.11.16",
     "electron-builder": "^26.18.0"
   },
   "build": {
