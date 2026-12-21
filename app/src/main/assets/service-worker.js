@@ -1,4 +1,4 @@
-const CACHE_NAME="vortex-shell-v1.5.3";
+const CACHE_NAME="vortex-shell-v1.5.4";
 const SHELL=["/","/download","/smartai-icon.svg","/manifest.webmanifest"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL)));
