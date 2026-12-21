@@ -61,7 +61,19 @@ async function checkActionsUpdate() {
   }
 
   try {
-    sendUpdateStatus("checking", `Проверяем GitHub Releases… Текущая версия: ${app.getVersion()}.`);
+    sendUpdateStatus("checking", `Проверяем последние успешные сборки GitHub Actions… Текущая версия: ${app.getVersion()}.`);
+    // Actions artifacts need authenticated downloads. The workflow publishes the
+    // verified installer as a public Release asset; Actions determines build eligibility.
+    const runsData = await githubJson(`${API}/repos/${REPO}/actions/workflows/build-windows.yml/runs?branch=main&per_page=1&smartai_check=${Date.now()}`);
+    const latestRun = Array.isArray(runsData.workflow_runs) ? runsData.workflow_runs[0] : null;
+    if (!latestRun) throw new Error("GitHub Actions пока не создал сборку Vortex.");
+    if (latestRun.status !== "completed" || latestRun.conclusion !== "success") {
+      const message = latestRun.status === "completed"
+        ? `Последняя сборка GitHub Actions завершилась со статусом ${latestRun.conclusion || "unknown"}. Обновление не устанавливается.`
+        : "GitHub Actions ещё собирает Vortex. Проверь обновления чуть позже.";
+      sendUpdateStatus("building", message, { version: app.getVersion(), publishedAt: latestRun.updated_at, htmlUrl: latestRun.html_url, notes: "Сборка Windows в GitHub Actions." });
+      return { ok: true, building: true, message };
+    }
     const releases = await githubJson(`${API}/repos/${REPO}/releases?per_page=100&smartai_check=${Date.now()}`);
     if (!Array.isArray(releases)) throw new Error("GitHub вернул неожиданный список релизов.");
 
@@ -72,7 +84,7 @@ async function checkActionsUpdate() {
         const versionParts = parseVersion(version);
         const assets = Array.isArray(release.assets) ? release.assets : [];
         const publishedAt = release.published_at || release.created_at || null;
-        const releaseInfo = { version, publishedAt, name: release.name || `Vortex ${version}`, notes: String(release.body || "").slice(0, 4000), htmlUrl: release.html_url || null };
+        const releaseInfo = { version, publishedAt, name: release.name || `Vortex ${version}`, notes: String(release.body || "").slice(0, 4000), htmlUrl: release.html_url || null, actionsRunUrl: latestRun.html_url || null, actionsRunNumber: latestRun.run_number || null };
         // Supports electron-builder's default names: "Vortex Setup 1.2.3.exe"
         // and "Smart.AI.Setup.1.2.3.exe".
         const installer = assets.find(asset =>
@@ -91,12 +103,23 @@ async function checkActionsUpdate() {
       throw new Error("В GitHub Releases не найден готовый Windows-установщик Vortex.");
     }
 
+    const markerPath = path.join(app.getPath("userData"), "update-completed.json");
+    let completedVersion = null;
+    try {
+      const marker = JSON.parse(await fs.promises.readFile(markerPath, "utf8"));
+      if (marker && marker.version && compareVersions(app.getVersion(), marker.version) >= 0) {
+        completedVersion = marker.version;
+        await fs.promises.unlink(markerPath).catch(() => {});
+      }
+    } catch (_) {}
     if (compareVersions(newest.version, app.getVersion()) <= 0) {
       availableArtifact = null;
       downloadedInstaller = null;
-      const message = `Установлена последняя версия Vortex (${app.getVersion()}).`;
-      sendUpdateStatus("current", message, newest.releaseInfo);
-      return { ok: true, available: false, version: app.getVersion(), release: newest.releaseInfo };
+      const message = completedVersion
+        ? `Vortex успешно обновлён до версии ${app.getVersion()} и перезапущен.`
+        : `Установлена последняя версия Vortex (${app.getVersion()}).`;
+      sendUpdateStatus(completedVersion ? "updated" : "current", message, newest.releaseInfo);
+      return { ok: true, available: false, updated: Boolean(completedVersion), version: app.getVersion(), release: newest.releaseInfo };
     }
 
     availableArtifact = {
@@ -182,6 +205,7 @@ function installDownloadedUpdate() {
   const installDir = path.dirname(process.execPath);
   const installedExe = process.execPath;
   const logFile = path.join(os.tmpdir(), "SmartAI-update.log");
+  const markerFile = path.join(app.getPath("userData"), "update-completed.json");
   const scriptFile = path.join(os.tmpdir(), "SmartAI-install-update.ps1");
   const psQuote = value => "'" + String(value).replace(/'/g, "''") + "'";
 
@@ -193,6 +217,8 @@ function installDownloadedUpdate() {
     "$installDir = " + psQuote(installDir),
     "$installedExe = " + psQuote(installedExe),
     "$logFile = " + psQuote(logFile),
+    "$markerFile = " + psQuote(markerFile),
+    "$targetVersion = " + psQuote(availableArtifact?.version || ""),
     "$parentPid = " + process.pid,
     "try {",
     "  $deadline = (Get-Date).AddSeconds(120)",
@@ -202,6 +228,7 @@ function installDownloadedUpdate() {
     "  $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru",
     "  if ($process.ExitCode -ne 0) { throw ('Installer exit code: ' + $process.ExitCode) }",
     "  if (-not (Test-Path -LiteralPath $installedExe)) { throw 'Installed application executable was not found.' }",
+    "  @{ version = $targetVersion; installedAt = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath $markerFile -Encoding utf8",
     "  Start-Process -FilePath $installedExe -WorkingDirectory $installDir",
     "} catch {",
     "  $_ | Out-File -FilePath $logFile -Encoding utf8 -Append",
