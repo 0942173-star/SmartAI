@@ -374,6 +374,7 @@ function cleanModelReply(value) {
 // Supabase Auth: Google OAuth, email OTP and SMS OTP. The API accepts only verified user sessions.
 const supabaseUrl = cleanEnv(process.env.SUPABASE_URL).replace(/\/$/, "");
 const supabaseAnonKey = cleanEnv(process.env.SUPABASE_ANON_KEY);
+const supabaseJwtSecret = cleanEnv(process.env.SUPABASE_JWT_SECRET);
 let supabaseJwks = null;
 let supabaseJwksFetchedAt = 0;
 async function verifySupabaseAccessToken(token) {
@@ -381,11 +382,20 @@ async function verifySupabaseAccessToken(token) {
   if (parts.length !== 3) throw new Error("Malformed access token");
   const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
   const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
-  if (!["ES256", "RS256"].includes(header.alg) || !header.kid) throw new Error("Unsupported JWT algorithm");
+  if (!["HS256", "ES256", "RS256"].includes(header.alg)) throw new Error("Unsupported JWT algorithm");
   const now = Math.floor(Date.now() / 1000);
   if (!payload.sub || payload.iss !== supabaseUrl + "/auth/v1" || !(payload.aud === "authenticated" || (Array.isArray(payload.aud) && payload.aud.includes("authenticated"))) || !Number.isFinite(payload.exp) || payload.exp <= now || (payload.nbf && payload.nbf > now)) {
     throw new Error("Invalid JWT claims");
   }
+  const signature = Buffer.from(parts[2], "base64url");
+  const signedData = Buffer.from(parts[0] + "." + parts[1]);
+  if (header.alg === "HS256") {
+    if (!supabaseJwtSecret) throw new Error("SUPABASE_JWT_SECRET is required for HS256 projects");
+    const expected = crypto.createHmac("sha256", supabaseJwtSecret).update(signedData).digest();
+    if (signature.length !== expected.length || !crypto.timingSafeEqual(signature, expected)) throw new Error("Invalid JWT signature");
+    return payload;
+  }
+  if (!header.kid) throw new Error("Missing JWT key id");
   if (!supabaseJwks || Date.now() - supabaseJwksFetchedAt > 300000) {
     const response = await fetch(supabaseUrl + "/auth/v1/.well-known/jwks.json", { signal: AbortSignal.timeout(10000), headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error("Could not retrieve Supabase signing keys");
@@ -397,8 +407,6 @@ async function verifySupabaseAccessToken(token) {
   const jwk = supabaseJwks.find(key => key.kid === header.kid && (!key.alg || key.alg === header.alg) && key.use !== "enc");
   if (!jwk) throw new Error("JWT signing key not found");
   const publicKey = crypto.createPublicKey({ key: jwk, format: "jwk" });
-  const signature = Buffer.from(parts[2], "base64url");
-  const signedData = Buffer.from(parts[0] + "." + parts[1]);
   const verifyKey = header.alg === "ES256" ? { key: publicKey, dsaEncoding: "ieee-p1363" } : publicKey;
   if (!crypto.verify("sha256", signedData, verifyKey, signature)) throw new Error("Invalid JWT signature");
   return payload;
