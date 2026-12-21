@@ -771,6 +771,7 @@ app.post("/api/chat", async (req, res) => {
     const effectiveSystemPrompt = SYSTEM_PROMPT + "\\n\\n" + tierProfile.instruction + styleInstruction + languageInstruction + memoryInstruction + summaryInstruction + agentInstruction + codingInstruction + personalityInstruction + knowledgeInstruction + feedbackInstruction + imageAnalysisInstruction;
     const model = containsImage ? VISION_MODEL : (cleanEnv(process.env.CLOUDFLARE_MODEL) || TEXT_MODEL);
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model.split("/").map(encodeURIComponent).join("/");
+    // userSettings.reasoningEffort is intentionally superseded by the selected subscription tier.
     const requestedEffort = tierProfile.effort;
     const reasoningEffort = estimateReasoningEffort(lastText || "", requestedEffort);
     let searchResults = [];
