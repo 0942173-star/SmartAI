@@ -25,6 +25,7 @@ for (let i = 0; i < scriptBlocks.length; i++) {
 }
 
 const authClient = fs.readFileSync(path.join(root, "app/src/main/assets/auth.js"), "utf8");
+try { new Function(authClient); } catch (error) { fail("Authentication client has a syntax error: " + error.message); }
 const requiredAuthElements = ["authGate", "authStatus", "authForm", "authEmail", "authPhone", "authOtp", "authSendCode", "authVerifyCode", "authGoogle", "accountButton"];
 const missingAuthElements = requiredAuthElements.filter(id => !html.includes('id="' + id + '"'));
 if (missingAuthElements.length) fail("Authentication UI elements missing: " + missingAuthElements.join(", "));
