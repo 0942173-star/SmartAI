@@ -9,6 +9,7 @@
 3. В Render откройте сервис Vortex → Environment и добавьте:
    - `SUPABASE_URL` — Project URL.
    - `SUPABASE_ANON_KEY` — публичный anon/publishable key.
+   - `SUPABASE_JWT_SECRET` — JWT Secret из Supabase Project Settings → API, нужен для проектов с алгоритмом HS256. Храните только в Render; не публикуйте и не вставляйте в клиент.
 4. Сохраните переменные и дождитесь перезапуска сервиса.
 
 Не используйте service_role key в браузере и не добавляйте его в приложение.
