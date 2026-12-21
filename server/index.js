@@ -1,6 +1,6 @@
 const express = require("express");
 const path = require("path");
-const { createRemoteJWKSet, jwtVerify } = require("jose");
+const crypto = require("crypto");
 
 const app = express();
 app.disable("x-powered-by");
@@ -375,23 +375,47 @@ function cleanModelReply(value) {
 const supabaseUrl = cleanEnv(process.env.SUPABASE_URL).replace(/\/$/, "");
 const supabaseAnonKey = cleanEnv(process.env.SUPABASE_ANON_KEY);
 let supabaseJwks = null;
-if (supabaseUrl) {
-  try { supabaseJwks = createRemoteJWKSet(new URL(supabaseUrl + "/auth/v1/.well-known/jwks.json")); }
-  catch (error) { console.error("Invalid SUPABASE_URL:", error.message); }
+let supabaseJwksFetchedAt = 0;
+async function verifySupabaseAccessToken(token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) throw new Error("Malformed access token");
+  const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+  const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+  if (!["ES256", "RS256"].includes(header.alg) || !header.kid) throw new Error("Unsupported JWT algorithm");
+  const now = Math.floor(Date.now() / 1000);
+  if (!payload.sub || payload.iss !== supabaseUrl + "/auth/v1" || !(payload.aud === "authenticated" || (Array.isArray(payload.aud) && payload.aud.includes("authenticated"))) || !Number.isFinite(payload.exp) || payload.exp <= now || (payload.nbf && payload.nbf > now)) {
+    throw new Error("Invalid JWT claims");
+  }
+  if (!supabaseJwks || Date.now() - supabaseJwksFetchedAt > 300000) {
+    const response = await fetch(supabaseUrl + "/auth/v1/.well-known/jwks.json", { signal: AbortSignal.timeout(10000), headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Could not retrieve Supabase signing keys");
+    const data = await response.json();
+    if (!Array.isArray(data.keys)) throw new Error("Invalid Supabase JWKS");
+    supabaseJwks = data.keys;
+    supabaseJwksFetchedAt = Date.now();
+  }
+  const jwk = supabaseJwks.find(key => key.kid === header.kid && (!key.alg || key.alg === header.alg) && key.use !== "enc");
+  if (!jwk) throw new Error("JWT signing key not found");
+  const publicKey = crypto.createPublicKey({ key: jwk, format: "jwk" });
+  const signature = Buffer.from(parts[2], "base64url");
+  const signedData = Buffer.from(parts[0] + "." + parts[1]);
+  const verifyKey = header.alg === "ES256" ? { key: publicKey, dsaEncoding: "ieee-p1363" } : publicKey;
+  if (!crypto.verify("sha256", signedData, verifyKey, signature)) throw new Error("Invalid JWT signature");
+  return payload;
 }
 app.get("/api/auth/config", (_req, res) => {
-  const configured = Boolean(supabaseUrl && supabaseAnonKey && supabaseJwks);
+  const configured = Boolean(supabaseUrl && supabaseAnonKey);
   res.setHeader("Cache-Control", "no-store");
   res.json({ configured, supabaseUrl: configured ? supabaseUrl : "", supabaseAnonKey: configured ? supabaseAnonKey : "" });
 });
 app.use("/api", async (req, res, next) => {
   if (req.path === "/auth/config") return next();
-  if (!supabaseUrl || !supabaseAnonKey || !supabaseJwks) return res.status(503).json({ error: "Авторизация Vortex ещё не настроена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render." });
+  if (!supabaseUrl || !supabaseAnonKey) return res.status(503).json({ error: "Авторизация Vortex ещё не настроена. Добавьте SUPABASE_URL и SUPABASE_ANON_KEY в Render." });
   const match = (req.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: "Войдите в аккаунт Vortex, чтобы продолжить." });
   try {
-    const verified = await jwtVerify(match[1], supabaseJwks, { issuer: supabaseUrl + "/auth/v1", audience: "authenticated" });
-    req.vortexUser = { id: verified.payload.sub, email: verified.payload.email || null, phone: verified.payload.phone || null };
+    const verified = await verifySupabaseAccessToken(match[1]);
+    req.vortexUser = { id: verified.sub, email: verified.email || null, phone: verified.phone || null };
     if (!req.vortexUser.id) throw new Error("Missing user id");
     next();
   } catch (error) { return res.status(401).json({ error: "Сессия недействительна или истекла. Войдите снова." }); }
